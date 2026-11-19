@@ -1,0 +1,51 @@
+#!/bin/sh
+# ==============================================================================
+# /etc/init.d/S99ml_app - SysV Init Service for Edge ML Daemon
+# Automatically starts inference vision loop on boot
+# ==============================================================================
+
+DAEMON="python3"
+DAEMON_ARGS="/opt/ml_app/inference.py --daemon"
+PIDFILE="/var/run/ml_app.pid"
+LOGFILE="/var/log/ml_app.log"
+
+case "$1" in
+    start)
+        echo -n "Starting Edge ML Inference Daemon: "
+        if [ -f "$PIDFILE" ] && kill -0 $(cat "$PIDFILE") 2>/dev/null; then
+            echo "[ALREADY RUNNING]"
+            exit 0
+        fi
+        nohup $DAEMON $DAEMON_ARGS > "$LOGFILE" 2>&1 &
+        echo $! > "$PIDFILE"
+        echo "[OK]"
+        ;;
+    stop)
+        echo -n "Stopping Edge ML Inference Daemon: "
+        if [ -f "$PIDFILE" ]; then
+            kill $(cat "$PIDFILE") 2>/dev/null
+            rm -f "$PIDFILE"
+            echo "[OK]"
+        else
+            echo "[NOT RUNNING]"
+        fi
+        ;;
+    restart)
+        $0 stop
+        sleep 1
+        $0 start
+        ;;
+    status)
+        if [ -f "$PIDFILE" ] && kill -0 $(cat "$PIDFILE") 2>/dev/null; then
+            echo "Edge ML Inference Daemon is running (PID $(cat $PIDFILE))."
+        else
+            echo "Edge ML Inference Daemon is stopped."
+        fi
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart|status}"
+        exit 1
+        ;;
+esac
+
+exit 0
