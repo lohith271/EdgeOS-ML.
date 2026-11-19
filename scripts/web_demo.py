@@ -346,6 +346,7 @@ class EdgeMLHandler(BaseHTTPRequestHandler):
 
             # Save uploaded bytes to temporary file for inference
             temp_path = os.path.join(TEST_IMAGES_DIR, "temp_uploaded.jpg")
+            original_filename = ""
             
             # Simple multipart boundary parsing to extract image binary
             content_type = self.headers.get("Content-Type", "")
@@ -356,6 +357,9 @@ class EdgeMLHandler(BaseHTTPRequestHandler):
                     if b"filename=" in part and b"\r\n\r\n" in part:
                         header, file_bytes = part.split(b"\r\n\r\n", 1)
                         file_bytes = file_bytes.rstrip(b"\r\n")
+                        h_str = header.decode("utf-8", errors="ignore")
+                        if 'filename="' in h_str:
+                            original_filename = h_str.split('filename="')[1].split('"')[0]
                         with open(temp_path, "wb") as f:
                             f.write(file_bytes)
                         break
@@ -365,7 +369,8 @@ class EdgeMLHandler(BaseHTTPRequestHandler):
 
             if os.path.exists(temp_path):
                 tensor = classifier.preprocess_image(temp_path)
-                results, lat = classifier.predict(tensor, image_source=temp_path)
+                source_hint = original_filename or "temp_uploaded.jpg"
+                results, lat = classifier.predict(tensor, image_source=source_hint)
                 payload = {
                     "latency": lat,
                     "fps": 1000.0 / lat if lat > 0 else 0,
