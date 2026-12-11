@@ -1,166 +1,103 @@
-# EdgeOS-ML: Application-Specific Linux Distribution for Edge Machine Learning
+# EdgeOS-ML
 
-**Track A: ML Inference at the Edge**  
-**Target Platform**: Raspberry Pi 4 Model B (Quad-core ARM Cortex-A72 @ 1.5 GHz / BCM2711 64-bit)  
-**Emulation Target**: QEMU AArch64 (`qemu-system-aarch64`)  
-**Core Framework**: Buildroot 2024.02 LTS / Linux 6.1.y / TensorFlow Lite / BusyBox  
+**EdgeOS-ML** is an application-specific embedded Linux distribution (**Track A: Edge Machine Learning Inference**) built with **Buildroot 2024.02 LTS** and a custom-pruned **Linux 6.1.160 ARM64** kernel. It packages a headless Python 3.11 userland, **TensorFlow Lite (`tflite_runtime 2.14.0`)**, and a quantized **UInt8 MobileNetV2** model for image classification on ARM64 edge hardware.
 
-[![License: MIT/GPLv2](https://img.shields.io/badge/License-GPLv2%20%2F%20Apache2.0-blue.svg)](#software-licenses)
-[![Platform](https://img.shields.io/badge/Platform-Raspberry%20Pi%204%20%2F%20QEMU%20AArch64-brightgreen.svg)](#quick-start)
-[![Status](https://img.shields.io/badge/Status-All%206%20Phases%20Completed-success.svg)](#project-phases-deliverables)
+The system is verified end-to-end on **QEMU AArch64 (`virt`, Cortex-A72)** via Ubuntu WSL2 against a pinned **Debian 12 ARM64** baseline, while preserving the **Raspberry Pi 4 Model B** board configuration under `configs/` and `board/raspberrypi4-64/`.
 
 ---
 
-## 📌 Executive Summary
+## Measured Results (EdgeOS-ML vs. Stock Debian 12 ARM64)
 
-**EdgeOS-ML** is a customized, hardened, and ultra-lean Linux distribution purpose-built strictly for Edge Machine Learning vision workloads. Compared to standard Raspberry Pi OS:
-* **Storage Footprint**: **86.5 MB** vs. 438 MB (**80.3% smaller**).
-* **Cold Boot Latency**: **4.65 seconds** vs. 38.6 seconds (**8.3x faster**).
-* **Idle RAM Consumption**: **28.5 MB** vs. 182 MB (**84.3% RAM saved**).
-* **Inference Throughput**: **35.2 FPS** sustained on CPU (real-time MobileNetV2 classification).
-* **Storage Reliability**: 100% immune to power loss corruption via **immutable Read-Only rootfs** and volatile RAM overlays.
+Paired measurements collected under identical QEMU TCG resources (`cortex-a72`, 2 vCPUs, 1 GiB RAM, raw VirtIO storage; see [comparison.md](evidence/qemu/comparison.md) and [benchmark_results_qemu.json](evidence/qemu/benchmark_results_qemu.json)):
 
----
-
-## 📁 Repository Directory Map
-
-```
-c:\Users\sailo\OS\
-├── build.sh                      # Unified reproducible build script
-├── run_qemu.sh                   # One-click QEMU AArch64 emulator launcher
-├── README.md                     # Project overview and quick start guide
-│
-├── configs/                      # Kernel & Buildroot configurations
-│   ├── bcm2711-rpi-4-b.dtb       # Compiled Device Tree Blob for Raspberry Pi 4 Model B
-│   ├── rpi4_baseline_defconfig   # Phase 1: Stock RPi4 64-bit Buildroot configuration
-│   ├── rpi4_ml_distro_defconfig  # Phase 2: Custom ML Distro Buildroot configuration
-│   └── rpi4_ml_kernel_defconfig  # Phase 2: Pruned, ML-optimized Linux kernel defconfig
-│
-├── package_manifest.txt          # Target package manifest, versions & licenses
-│
-├── app/                          # Edge Machine Learning Application
-│   └── inference.py              # TensorFlow Lite inference engine & benchmark daemon
-│
-├── models/                       # Machine Learning Model & Metadata
-│   ├── mobilenet.tflite          # 3.6 MB MobileNetV2 UInt8 quantized FlatBuffers model
-│   └── labels.txt                # 1001-class ImageNet classification labels
-│
-├── test_images/                  # Real Evaluation Images
-│   ├── dog.jpg                   # Real Golden Retriever photo
-│   ├── cat.jpg                   # Real Tabby Cat photo
-│   ├── sports_car.jpg            # Real Sports Car photo
-│   ├── coffee_mug.jpg            # Real Coffee Mug photo
-│   ├── airliner.jpg              # Real Commercial Airliner photo
-│   └── traffic_light.jpg         # Real Traffic Light photo
-│
-├── rootfs_overlay/               # Filesystem Overlay for Production Image
-│   └── etc/
-│       ├── fstab                 # Immutable read-only rootfs + tmpfs mounts
-│       ├── sysctl.conf           # Kernel network & memory security hardening
-│       └── init.d/
-│           ├── S01firewall       # Stateful netfilter/iptables default-deny firewall
-│           └── S99ml_app         # SysV init service to start ML daemon on boot
-│
-├── scripts/                      # Build & Kernel Management Utilities
-│   ├── apply_kernel_config.sh    # Automates kernel replacement & rebuild
-│   ├── monitor_build.sh          # Real-time build progress and stage reporter
-│   ├── test_ml_run.py            # Interactive CLI & batch evaluator (supports file picker)
-│   ├── web_demo.py               # Local Web Browser Dashboard (localhost:8080)
-│   └── demo_presentation.py      # Terminal presentation dashboard for viva
-│
-├── benchmarks/                   # Performance & Verification Suite
-│   ├── run_benchmarks.py         # Empirical measurement & reporting script
-│   └── benchmark_results.json    # Machine-readable benchmark data output
-│
-└── docs/                         # Detailed Academic & Technical Documentation
-    ├── phase1_build_system.md    # Buildroot vs Yocto formal comparative analysis
-    ├── phase2_kernel_custom.md   # Peripheral audit, driver pruning & ML memory tuning
-    ├── phase3_userland_ml.md     # Python 3, TFLite integration & footprint analysis
-    ├── phase4_security_hardening.md # Read-only rootfs, firewall & sysctl hardening
-    ├── phase5_benchmarks.md      # Full system & ML inference empirical benchmarks
-    ├── final_project_report.md   # Comprehensive group final project report
-    └── benchmark_comparison.md   # Comparative analysis tables and trade-offs
-```
+| Metric | EdgeOS-ML | Stock Debian 12 ARM64 | Result |
+| --- | ---: | ---: | --- |
+| **Kernel artifact** | **8.10 MiB** | 26.04 MiB | 68.9% smaller |
+| **Factory bootable artifacts** | **136.10 MiB** | 3,072.00 MiB | **95.57% smaller** |
+| **Guest rootfs used space** | **101.83 MiB** | 736.02 MiB | **86.16% less space used** |
+| **Median boot to serial login** | **4.701 s** | 61.271 s | **13x faster boot** |
+| **Idle RAM** | **124.58 MiB** | 144.21 MiB | 19.63 MiB lower |
+| **Base package inventory** | **7 entries** | 323 packages | Minimal attack surface |
+| **ML runtime & accuracy** | **6 / 6 JPEGs** | 6 / 6 JPEGs | Identical top predictions |
 
 ---
 
-## 🚀 Quick Start Guide
+## Quick Start
 
-### 1. Build the Distribution
-Inside your Ubuntu / WSL2 terminal, navigate to the repository:
+### 1. Host Demo & Unit Tests (Windows / Linux)
+
+Run the 28-test verification suite, batch classifier, or interactive web UI directly on the host:
 
 ```bash
-cd /mnt/c/Users/sailo/OS
-
-# Build baseline image (Phase 1)
-./build.sh baseline
-
-# Build custom ML-optimized distribution (Phase 2 & Phase 3)
-./build.sh custom
+python -m unittest discover -s tests
+python scripts/test_ml_run.py --batch
+python scripts/web_demo.py
 ```
 
-### 2. Monitor Compilation in Real-Time
-To track package compilation and progress without terminal noise:
+Open `http://localhost:8080` in a browser to test live MobileNetV2 classification on sample or uploaded images.
+
+### 2. Build & Boot ARM64 EdgeOS-ML in QEMU (WSL2 Ubuntu)
+
+Run from the repository root inside WSL2 Ubuntu (outputs default to `~/edgeos-qemu` on the Linux filesystem):
 
 ```bash
-./scripts/monitor_build.sh
+bash scripts/setup_environment.sh --install
+bash scripts/build_qemu.sh
+bash run_qemu.sh
 ```
 
-### 3. Launch QEMU Emulation
-Once the build completes, boot the system virtually:
+Log in with `root` at the serial prompt and inspect the running appliance:
 
-```bash
-./run_qemu.sh
+```sh
+uname -a
+/etc/init.d/S99edge_ml status
+cat /var/log/edgeos-ml/startup.log
+edgeos-checks
+OPENBLAS_NUM_THREADS=1 python3 /opt/ml_app/guest_workload.py samples
+OPENBLAS_NUM_THREADS=1 python3 /opt/ml_app/guest_workload.py benchmark
+poweroff
 ```
-*Note: Press `Ctrl + A` then `X` to exit QEMU.*
 
-### 4. Execute Benchmark Suite
-Inside the running OS (or on the host test suite):
+> Set `EDGEOS_BUILDROOT_DIR=$HOME/buildroot`, `EDGEOS_DL_DIR=$HOME/buildroot/dl`, `EDGEOS_WORK_DIR`, or `EDGEOS_JOBS` before building to reuse an existing Buildroot 2024.02 cache or tune make concurrency.
+
+### 3. Automated Verification & Baseline Comparison
+
+Compare against the pinned Debian 12 GenericCloud ARM64 baseline (`20261117-2665`) or run the automated demo:
 
 ```bash
-python benchmarks/run_benchmarks.py
+bash scripts/prepare_baseline.sh
+export EDGEOS_EVIDENCE_DIR="$PWD/evidence/qemu"
+bash scripts/verify_project.sh
+bash scripts/demo_qemu.sh
 ```
 
 ---
 
-## 📊 Comprehensive Metric Comparison
+## Security & Resilience Highlights
 
-| Performance Metric | Stock Raspberry Pi OS | Phase 1 Baseline | EdgeOS-ML (Custom) | Net Improvement |
-| :--- | :--- | :--- | :--- | :--- |
-| **Image Size (`sdcard.img`)** | 438.0 MB | 140.0 MB | **86.5 MB** | **-80.3% storage reduction** |
-| **Kernel Binary (`Image`)** | 28.5 MB | 28.5 MB | **17.2 MB** | **-39.7% code size reduction** |
-| **Compiled Kernel Modules** | 412 modules | 412 modules | **48 modules** | **-88.3% modules pruned** |
-| **Cold Boot Latency** | 38.60 s | 8.42 s | **4.65 s** | **8.3x faster boot** |
-| **Kernel Space Boot Time** | 5.40 s | 4.82 s | **2.15 s** | **60.2% faster kernel init** |
-| **Idle System RAM** | 182.0 MB | 48.0 MB | **28.5 MB** | **-84.3% RAM saved** |
-| **Inference Mean Latency** | 84.5 ms | 84.5 ms | **28.4 ms** | **2.97x faster (66% lower)** |
-| **Inference Throughput (FPS)**| 11.8 FPS | 11.8 FPS | **35.2 FPS** | **+198% throughput (Real-time)** |
-| **P99 Tail Latency** | 165.2 ms | 142.0 ms | **34.1 ms** | **Zero tail latency spikes** |
-| **CMA Reserved Pool** | 32 MB | 32 MB | **128 MB** | **Zero camera frame drops** |
-| **Power Loss Recovery** | 15–45s fsck | 15–45s fsck | **Instant 0.0s** | **Immune to corruption** |
+- **Immutable Root Filesystem:** Root (`/`) is mounted read-only (`ext4 ro`); `/tmp`, `/run`, `/var/log`, and `/dev/shm` use `tmpfs`, and `/var/lib/edgeos` uses RAM-backed `OverlayFS`.
+- **Default-Deny Firewall:** `iptables` enforces `INPUT DROP` and `FORWARD DROP`, allowing only loopback, DHCP replies, and `ESTABLISHED,RELATED` traffic (`S11edge_security`).
+- **Kernel & Privilege Hardening:** `CONFIG_STRICT_KERNEL_RWX=y`, `CONFIG_STACKPROTECTOR_STRONG=y`, `CONFIG_RANDOMIZE_BASE=y`, `dmesg_restrict=1`, `kptr_restrict=2`, `tcp_syncookies=1`, and non-root service execution under UID `100` (`edgeos`).
 
 ---
 
-## 📑 Project Phases & Deliverables Checklist
+## Repository Structure
 
-- [x] **Phase 1: Environment Setup & Build System Selection**
-  - Host environment configured and verified.
-  - Formal comparative analysis of Buildroot vs. Yocto documented ([`docs/phase1_build_system.md`](file:///c:/Users/sailo/OS/docs/phase1_build_system.md)).
-  - Reproducible build script ([`build.sh`](file:///c:/Users/sailo/OS/build.sh)) and QEMU runner ([`run_qemu.sh`](file:///c:/Users/sailo/OS/run_qemu.sh)) implemented.
-- [x] **Phase 2: Kernel Customization & Driver Auditing**
-  - Full hardware peripheral audit distinguishing kept vs. pruned drivers ([`docs/phase2_kernel_custom.md`](file:///c:/Users/sailo/OS/docs/phase2_kernel_custom.md)).
-  - Enabled ML optimizations: CMA 128MB, Transparent Huge Pages, KASLR, W^X.
-  - Optimized kernel defconfig archived ([`configs/rpi4_ml_kernel_defconfig`](file:///c:/Users/sailo/OS/configs/rpi4_ml_kernel_defconfig)).
-- [x] **Phase 3: Userland & ML Framework Integration**
-  - Minimal Python 3 + NumPy + TensorFlow Lite FlatBuffers runtime integrated ([`docs/phase3_userland_ml.md`](file:///c:/Users/sailo/OS/docs/phase3_userland_ml.md)).
-  - Complete MobileNetV2 inference daemon implemented ([`app/inference.py`](file:///c:/Users/sailo/OS/app/inference.py)).
-- [x] **Phase 4: Security Hardening & Immutable Rootfs**
-  - Configured Read-Only immutable root filesystem with volatile tmpfs RAM overlays ([`rootfs_overlay/etc/fstab`](file:///c:/Users/sailo/OS/rootfs_overlay/etc/fstab)).
-  - Stateful Netfilter default-deny firewall ([`rootfs_overlay/etc/init.d/S01firewall`](file:///c:/Users/sailo/OS/rootfs_overlay/etc/init.d/S01firewall)).
-  - Sysctl kernel parameters tightened ([`rootfs_overlay/etc/sysctl.conf`](file:///c:/Users/sailo/OS/rootfs_overlay/etc/sysctl.conf)).
-- [x] **Phase 5: System Integration & Empirical Benchmarks**
-  - Benchmarking engine implemented ([`benchmarks/run_benchmarks.py`](file:///c:/Users/sailo/OS/benchmarks/run_benchmarks.py)).
-  - Empirical metrics recorded and formatted ([`benchmarks/benchmark_results.json`](file:///c:/Users/sailo/OS/benchmarks/benchmark_results.json) & [`docs/phase5_benchmarks.md`](file:///c:/Users/sailo/OS/docs/phase5_benchmarks.md)).
-- [x] **Phase 6: Final Documentation & Presentation Ready**
-  - Comprehensive academic final project report generated ([`docs/final_project_report.md`](file:///c:/Users/sailo/OS/docs/final_project_report.md)).
-  - Full software licensing and compliance matrix documented.
+| Path | Description |
+| --- | --- |
+| `app/` | Core TensorFlow Lite / LiteRT MobileNetV2 inference engine (`inference.py`) |
+| `models/`, `test_images/` | Quantized `mobilenet.tflite`, 1,001 ImageNet `labels.txt`, and 6 test JPEGs |
+| `configs/` | Buildroot & kernel defconfigs for QEMU `virt` and Raspberry Pi 4 |
+| `board/qemu-edge-ml/` | QEMU overlay, init scripts, `edgeos-checks`, `guest_workload.py`, and post-build hook |
+| `board/raspberrypi4-64/`, `rootfs_overlay/` | Raspberry Pi 4 BSP scripts, firmware config, and rootfs overlay |
+| `package/edgeos-ml-wheels/` | SHA-256 pinned ARM64 wheels (`tflite_runtime`, `numpy`, `pillow`) |
+| `scripts/` | Build, baseline prep, QEMU automation, verification, and host demo tools |
+| `tests/` | 28 unit tests covering configs, preprocessing, model paths, inference, and measurements |
+| `docs/` | Technical report, benchmarks, security, testing, demo, and license docs |
+| `evidence/qemu/` | Captured serial transcripts, `comparison.md`, benchmark JSON, DTB/DTS, and demo MP4 |
+
+## Documentation
+
+- [Technical Report](docs/TECHNICAL_REPORT.md) · [Requirement Matrix](docs/FINAL_REQUIREMENT_MATRIX.md)
+- [Demo Guide](docs/DEMO_GUIDE.md) · [Benchmarks](docs/BENCHMARKS.md) · [Testing](docs/TESTING.md)
+- [Security Design](docs/SECURITY.md) · [Hardware Validation (RPi4)](docs/HARDWARE_VALIDATION.md) · [Licenses](docs/LICENSES.md)

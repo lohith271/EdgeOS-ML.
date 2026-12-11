@@ -323,10 +323,11 @@ class EdgeMLHandler(BaseHTTPRequestHandler):
             sample_path = os.path.join(TEST_IMAGES_DIR, sample_name)
             if os.path.exists(sample_path):
                 tensor = classifier.preprocess_image(sample_path)
-                results, lat = classifier.predict(tensor, image_source=sample_name)
+                results, lat, is_real = classifier.predict(tensor)
                 payload = {
-                    "latency": lat,
-                    "fps": 1000.0 / lat if lat > 0 else 0,
+                    "latency": round(lat, 2),
+                    "fps": round(1000.0 / lat, 1) if lat > 0 else 0,
+                    "is_real": is_real,
                     "predictions": results
                 }
                 self.send_response(200)
@@ -369,11 +370,11 @@ class EdgeMLHandler(BaseHTTPRequestHandler):
 
             if os.path.exists(temp_path):
                 tensor = classifier.preprocess_image(temp_path)
-                source_hint = original_filename or "temp_uploaded.jpg"
-                results, lat = classifier.predict(tensor, image_source=source_hint)
+                results, lat, is_real = classifier.predict(tensor)
                 payload = {
-                    "latency": lat,
-                    "fps": 1000.0 / lat if lat > 0 else 0,
+                    "latency": round(lat, 2),
+                    "fps": round(1000.0 / lat, 1) if lat > 0 else 0,
+                    "is_real": is_real,
                     "predictions": results
                 }
                 self.send_response(200)

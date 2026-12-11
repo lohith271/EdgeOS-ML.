@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+case "${1:-}" in
+    start)
+        mkdir -p /run/edgeos-state/upper /run/edgeos-state/work
+        mount -t overlay overlay -o lowerdir=/var/lib/edgeos,upperdir=/run/edgeos-state/upper,workdir=/run/edgeos-state/work,nosuid,nodev,noexec /var/lib/edgeos
+        ;;
+    stop) umount /var/lib/edgeos ;;
+    *) echo "Usage: $0 {start|stop}" >&2; exit 2 ;;
+esac

@@ -1,0 +1,176 @@
+[
+  {
+    "class_id": 405,
+    "confidence": 0.7984,
+    "error": null,
+    "image": "airliner.jpg",
+    "is_real_inference": true,
+    "latency_ms": 587.176,
+    "model_name": "mobilenet.tflite",
+    "predicted_class": "airliner",
+    "runtime_backend": "tflite_runtime",
+    "status": "REAL_INFERENCE",
+    "top_predictions": [
+      {
+        "class_id": 405,
+        "confidence": 0.7984189987182617,
+        "label": "airliner"
+      },
+      {
+        "class_id": 909,
+        "confidence": 0.1818181872367859,
+        "label": "wing"
+      },
+      {
+        "class_id": 404,
+        "confidence": 0.007905138656497002,
+        "label": "aircraft carrier, carrier, flattop, attack aircraft carrier"
+      }
+    ]
+  },
+  {
+    "class_id": 286,
+    "confidence": 0.5645,
+    "error": null,
+    "image": "cat.jpg",
+    "is_real_inference": true,
+    "latency_ms": 530.779,
+    "model_name": "mobilenet.tflite",
+    "predicted_class": "Egyptian cat",
+    "runtime_backend": "tflite_runtime",
+    "status": "REAL_INFERENCE",
+    "top_predictions": [
+      {
+        "class_id": 286,
+        "confidence": 0.5645161271095276,
+        "label": "Egyptian cat"
+      },
+      {
+        "class_id": 282,
+        "confidence": 0.3104838728904724,
+        "label": "tabby, tabby cat"
+      },
+      {
+        "class_id": 283,
+        "confidence": 0.11693548411130905,
+        "label": "tiger cat"
+      }
+    ]
+  },
+  {
+    "class_id": 505,
+    "confidence": 0.9802,
+    "error": null,
+    "image": "coffee_mug.jpg",
+    "is_real_inference": true,
+    "latency_ms": 559.538,
+    "model_name": "mobilenet.tflite",
+    "predicted_class": "coffee mug",
+    "runtime_backend": "tflite_runtime",
+    "status": "REAL_INFERENCE",
+    "top_predictions": [
+      {
+        "class_id": 505,
+        "confidence": 0.9802371263504028,
+        "label": "coffee mug"
+      },
+      {
+        "class_id": 969,
+        "confidence": 0.015810277312994003,
+        "label": "cup"
+      },
+      {
+        "class_id": 506,
+        "confidence": 0.003952569328248501,
+        "label": "coffeepot"
+      }
+    ]
+  },
+  {
+    "class_id": 259,
+    "confidence": 0.9528,
+    "error": null,
+    "image": "dog.jpg",
+    "is_real_inference": true,
+    "latency_ms": 569.72,
+    "model_name": "mobilenet.tflite",
+    "predicted_class": "Samoyed, Samoyede",
+    "runtime_backend": "tflite_runtime",
+    "status": "REAL_INFERENCE",
+    "top_predictions": [
+      {
+        "class_id": 259,
+        "confidence": 0.9527559280395508,
+        "label": "Samoyed, Samoyede"
+      },
+      {
+        "class_id": 260,
+        "confidence": 0.019685039296746254,
+        "label": "Pomeranian"
+      },
+      {
+        "class_id": 249,
+        "confidence": 0.003937007859349251,
+        "label": "Eskimo dog, husky"
+      }
+    ]
+  },
+  {
+    "class_id": 818,
+    "confidence": 0.6969,
+    "error": null,
+    "image": "sports_car.jpg",
+    "is_real_inference": true,
+    "latency_ms": 542.747,
+    "model_name": "mobilenet.tflite",
+    "predicted_class": "sports car, sport car",
+    "runtime_backend": "tflite_runtime",
+    "status": "REAL_INFERENCE",
+    "top_predictions": [
+      {
+        "class_id": 818,
+        "confidence": 0.6968504190444946,
+        "label": "sports car, sport car"
+      },
+      {
+        "class_id": 752,
+        "confidence": 0.25984251499176025,
+        "label": "racer, race car, racing car"
+      },
+      {
+        "class_id": 512,
+        "confidence": 0.015748031437397003,
+        "label": "convertible"
+      }
+    ]
+  },
+  {
+    "class_id": 921,
+    "confidence": 1.0,
+    "error": null,
+    "image": "traffic_light.jpg",
+    "is_real_inference": true,
+    "latency_ms": 516.387,
+    "model_name": "mobilenet.tflite",
+    "predicted_class": "traffic light, traffic signal, stoplight",
+    "runtime_backend": "tflite_runtime",
+    "status": "REAL_INFERENCE",
+    "top_predictions": [
+      {
+        "class_id": 921,
+        "confidence": 1.0,
+        "label": "traffic light, traffic signal, stoplight"
+      },
+      {
+        "class_id": 1000,
+        "confidence": 0.0,
+        "label": "toilet tissue, toilet paper, bathroom tissue"
+      },
+      {
+        "class_id": 340,
+        "confidence": 0.0,
+        "label": "sorrel"
+      }
+    ]
+  }
+]

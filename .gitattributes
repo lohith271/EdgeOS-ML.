@@ -1,0 +1,13 @@
+/board/qemu-edge-ml/** text eol=lf
+/configs/qemu_edge_ml* text eol=lf
+/package/edgeos-ml-wheels/** text eol=lf
+/run_qemu.sh text eol=lf
+/scripts/*qemu*.sh text eol=lf
+/scripts/prepare_baseline.sh text eol=lf
+/scripts/setup_environment.sh text eol=lf
+/scripts/verify_project.sh text eol=lf
+/external.desc text eol=lf
+/external.mk text eol=lf
+/Config.in text eol=lf
+/evidence/qemu/**/*-serial.txt -text
+/evidence/qemu/**/*-service.txt -text

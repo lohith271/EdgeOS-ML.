@@ -1,66 +1,111 @@
 #!/bin/sh
 # ==============================================================================
-# /etc/init.d/S01firewall - Edge Security Hardening & IP Isolation
-# Configures strict netfilter/iptables rules for single-purpose edge ML node
+# /etc/init.d/S01firewall - Edge Security Hardening & Network Boundary Control
+# Target Architecture: Single-purpose Edge ML Inference Node
+# Policy: Default-Deny Inbound & Forwarding, Parameterized Management SSH
 # ==============================================================================
+
+IPTABLES="/usr/sbin/iptables"
+CONF_FILE="/etc/firewall.conf"
+
+# Default configuration: Restrict SSH to local network subnet if specified
+# Can be overridden by creating /etc/firewall.conf with MGMT_SUBNET="x.x.x.x/yy"
+MGMT_SUBNET="192.168.1.0/24"
+ALLOW_UNRESTRICTED_SSH="no"
+if [ -f "$CONF_FILE" ]; then
+    . "$CONF_FILE"
+fi
+
+check_tools() {
+    if [ ! -x "$IPTABLES" ] && ! which iptables > /dev/null 2>&1; then
+        echo "[-] iptables binary not available. Firewall bypassed."
+        return 1
+    fi
+    return 0
+}
 
 case "$1" in
     start)
-        echo -n "Initializing Edge Firewall & Network Hardening: "
-
-        # Check if iptables is present
-        if ! which iptables > /dev/null 2>&1; then
-            echo "[IPTABLES NOT INSTALLED - SKIPPED]"
+        echo -n "Initializing Edge Firewall (Default-Deny Policy): "
+        if ! check_tools; then
             exit 0
         fi
 
-        # 1. Flush existing chains and rules
+        # 1. Flush existing chains and custom tables
         iptables -F
         iptables -X
-        iptables -t nat -F
-        iptables -t nat -X
+        iptables -t nat -F 2>/dev/null || true
+        iptables -t nat -X 2>/dev/null || true
+        iptables -t mangle -F 2>/dev/null || true
+        iptables -t mangle -X 2>/dev/null || true
 
-        # 2. Default Policy: Drop incoming and forwarded packets; allow outgoing
+        # 2. Set strict default policies: Drop inbound and forwarded traffic
         iptables -P INPUT DROP
         iptables -P FORWARD DROP
         iptables -P OUTPUT ACCEPT
 
-        # 3. Allow Loopback interface (internal IPC)
+        # 3. Allow Loopback interface (unrestricted local IPC for system daemons)
         iptables -A INPUT -i lo -j ACCEPT
         iptables -A OUTPUT -o lo -j ACCEPT
 
-        # 4. Allow Established and Related connections (stateful filtering)
+        # 4. Drop invalid, malformed, or out-of-state packets early
+        iptables -A INPUT -m conntrack --ctstate INVALID -j DROP
+
+        # 5. Allow established and related connections (stateful packet inspection)
         iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 
-        # 5. Allow Dropbear SSH (Port 22) strictly from management subnets
-        iptables -A INPUT -p tcp --dport 22 -m conntrack --ctstate NEW -j ACCEPT
+        # 6. Dropbear SSH (Port 22) - Parameterized & hardened access control
+        if [ -n "$MGMT_SUBNET" ]; then
+            # Restrict strictly to authorized management CIDR
+            iptables -A INPUT -p tcp -s "$MGMT_SUBNET" --dport 22 -m conntrack --ctstate NEW -j ACCEPT
+        elif [ "$ALLOW_UNRESTRICTED_SSH" = "yes" ]; then
+            # Unrestricted management access (Notice: deploy /etc/firewall.conf for production lockdown)
+            iptables -A INPUT -p tcp --dport 22 -m conntrack --ctstate NEW -j ACCEPT
+        else
+            # Safe Fallback: Restrict to RFC1918 private IPv4 subnets (never expose to public 0.0.0.0/0)
+            iptables -A INPUT -p tcp -s 10.0.0.0/8 --dport 22 -m conntrack --ctstate NEW -j ACCEPT
+            iptables -A INPUT -p tcp -s 172.16.0.0/12 --dport 22 -m conntrack --ctstate NEW -j ACCEPT
+            iptables -A INPUT -p tcp -s 192.168.0.0/16 --dport 22 -m conntrack --ctstate NEW -j ACCEPT
+        fi
 
-        # 6. Drop ICMP ping flood attacks
-        iptables -A INPUT -p icmp --icmp-type echo-request -m limit --limit 1/s -j ACCEPT
+        # 7. ICMP control: rate-limit ping requests to prevent flood attacks
+        iptables -A INPUT -p icmp --icmp-type echo-request -m limit --limit 1/s --limit-burst 4 -j ACCEPT
         iptables -A INPUT -p icmp --icmp-type echo-request -j DROP
 
-        # 7. Drop invalid malformed packets
-        iptables -A INPUT -m conntrack --ctstate INVALID -j DROP
+        # 8. Explicitly reject all other TCP/UDP traffic with standard TCP reset / ICMP unreachable
+        iptables -A INPUT -p tcp -j REJECT --reject-with tcp-reset
+        iptables -A INPUT -p udp -j REJECT --reject-with icmp-port-unreachable
 
         echo "[OK]"
         ;;
+
     stop)
-        echo -n "Flushing Firewall Rules: "
-        if which iptables > /dev/null 2>&1; then
+        echo -n "Flushing Edge Firewall Rules: "
+        if check_tools; then
             iptables -F
+            iptables -X
             iptables -P INPUT ACCEPT
             iptables -P FORWARD ACCEPT
             iptables -P OUTPUT ACCEPT
-            echo "[OK]"
+            echo "[OK - PERMISSIVE]"
         fi
         ;;
+
     restart)
         $0 stop
         sleep 1
         $0 start
         ;;
+
+    status)
+        if check_tools; then
+            echo "Current Netfilter Chains:"
+            iptables -L -n -v
+        fi
+        ;;
+
     *)
-        echo "Usage: $0 {start|stop|restart}"
+        echo "Usage: $0 {start|stop|restart|status}"
         exit 1
         ;;
 esac

@@ -1,0 +1,7 @@
+config BR2_PACKAGE_EDGEOS_ML_WHEELS
+	bool "EdgeOS-ML Python inference dependencies"
+	depends on BR2_aarch64 && BR2_TOOLCHAIN_USES_GLIBC && BR2_INSTALL_LIBSTDCPP
+	depends on BR2_PACKAGE_PYTHON3
+	help
+	  Pinned CPython 3.11 ARM64 wheels for TensorFlow Lite,
+	  NumPy and Pillow. TensorFlow Lite requires glibc 2.34.

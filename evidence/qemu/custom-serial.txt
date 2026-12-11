@@ -1,0 +1,312 @@
+Booting Linux on physical CPU 0x0000000000 [0x410fd083]
+Linux version 6.1.160-edgeos-ml (sailo@LAPTOP-LJVQP9VU) (aarch64-none-linux-gnu-gcc (Arm GNU Toolchain 13.2.rel1 (Build arm-13.7)) 13.2.1 20231009, GNU ld (Arm GNU Toolchain 13.2.rel1 (Build arm-13.7)) 2.41.0.20231009) #1 SMP Fri Nov 20 17:44:46 UTC 2026
+random: crng init done
+Machine model: linux,dummy-virt
+efi: UEFI not found.
+Zone ranges:
+  DMA      [mem 0x0000000040000000-0x000000007fffffff]
+  DMA32    empty
+  Normal   empty
+Movable zone start for each node
+Early memory node ranges
+  node   0: [mem 0x0000000040000000-0x000000007fffffff]
+Initmem setup node 0 [mem 0x0000000040000000-0x000000007fffffff]
+psci: probing for conduit method from DT.
+psci: PSCIv1.1 detected in firmware.
+psci: Using standard PSCI v0.2 function IDs
+psci: Trusted OS migration not required
+psci: SMC Calling Convention v1.0
+percpu: Embedded 16 pages/cpu s35240 r0 d30296 u65536
+Detected PIPT I-cache on CPU0
+CPU features: detected: Spectre-v2
+CPU features: detected: Spectre-v3a
+CPU features: detected: Spectre-v4
+CPU features: detected: Spectre-BHB
+CPU features: kernel page table isolation forced ON by KASLR
+CPU features: detected: Kernel page table isolation (KPTI)
+CPU features: detected: ARM errata 1165522, 1319367, or 1530923
+alternatives: applying boot alternatives
+Built 1 zonelists, mobility grouping on.  Total pages: 258048
+Kernel command line: console=ttyAMA0,115200 root=/dev/vda ro rootwait
+Dentry cache hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+Inode-cache hash table entries: 65536 (order: 7, 524288 bytes, linear)
+mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+Memory: 1018684K/1048576K available (5568K kernel code, 740K rwdata, 996K rodata, 832K init, 383K bss, 29892K reserved, 0K cma-reserved)
+SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=2, Nodes=1
+rcu: Hierarchical RCU implementation.
+rcu: 	RCU restricting CPUs from NR_CPUS=256 to nr_cpu_ids=2.
+	Tracing variant of Tasks RCU enabled.
+rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=2
+NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+Root IRQ handler: gic_handle_irq
+rcu: srcu_init: Setting srcu_struct sizes based on contention.
+arch_timer: cp15 timer(s) running at 62.50MHz (virt).
+clocksource: arch_sys_counter: mask: 0x1ffffffffffffff max_cycles: 0x1cd42e208c, max_idle_ns: 881590405314 ns
+sched_clock: 57 bits at 63MHz, resolution 16ns, wraps every 4398046511096ns
+Console: colour dummy device 80x25
+Calibrating delay loop (skipped), value calculated using timer frequency.. 125.00 BogoMIPS (lpj=250000)
+pid_max: default: 32768 minimum: 301
+Mount-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+Mountpoint-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+cblist_init_generic: Setting adjustable number of callback queues.
+cblist_init_generic: Setting shift to 1 and lim to 1.
+rcu: Hierarchical SRCU implementation.
+rcu: 	Max phase no-delay instances is 1000.
+EFI services will not be available.
+smp: Bringing up secondary CPUs ...
+Detected PIPT I-cache on CPU1
+CPU1: Booted secondary processor 0x0000000001 [0x410fd083]
+smp: Brought up 1 node, 2 CPUs
+SMP: Total of 2 processors activated.
+CPU features: detected: 32-bit EL0 Support
+CPU features: detected: CRC32 instructions
+CPU: All CPU(s) started at EL1
+alternatives: applying system-wide alternatives
+devtmpfs: initialized
+clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+futex hash table entries: 512 (order: 3, 32768 bytes, linear)
+DMI not present or invalid.
+NET: Registered PF_NETLINK/PF_ROUTE protocol family
+DMA: preallocated 128 KiB GFP_KERNEL pool for atomic allocations
+DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
+ASID allocator initialised with 32768 entries
+Serial: AMBA PL011 UART driver
+9000000.pl011: ttyAMA0 at MMIO 0x9000000 (irq = 13, base_baud = 0) is a PL011 rev1
+printk: console [ttyAMA0] enabled
+KASLR enabled
+iommu: Default domain type: Translated 
+iommu: DMA domain TLB invalidation policy: strict mode 
+clocksource: Switched to clocksource arch_sys_counter
+NET: Registered PF_INET protocol family
+IP idents hash table entries: 16384 (order: 5, 131072 bytes, linear)
+tcp_listen_portaddr_hash hash table entries: 512 (order: 1, 8192 bytes, linear)
+Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+TCP established hash table entries: 8192 (order: 4, 65536 bytes, linear)
+TCP bind hash table entries: 8192 (order: 6, 262144 bytes, linear)
+TCP: Hash tables configured (established 8192 bind 8192)
+UDP hash table entries: 512 (order: 2, 16384 bytes, linear)
+UDP-Lite hash table entries: 512 (order: 2, 16384 bytes, linear)
+NET: Registered PF_UNIX/PF_LOCAL protocol family
+workingset: timestamp_bits=62 max_order=18 bucket_order=0
+io scheduler mq-deadline registered
+io scheduler kyber registered
+virtio_blk virtio0: 1/0/0 default/read/poll queues
+virtio_blk virtio0: [vda] 262144 512-byte logical blocks (134 MB/128 MiB)
+rtc-pl031 9010000.pl031: registered as rtc0
+rtc-pl031 9010000.pl031: setting system clock to 2026-11-21T03:49:01 UTC (1795232941)
+NET: Registered PF_PACKET protocol family
+clk: Disabling unused clocks
+EXT4-fs (vda): write access unavailable, skipping orphan cleanup
+EXT4-fs (vda): mounted filesystem with ordered data mode. Quota mode: disabled.
+VFS: Mounted root (ext4 filesystem) readonly on device 254:0.
+devtmpfs: mounted
+Freeing unused kernel memory: 832K
+Run /sbin/init as init process
+Starting syslogd: OK
+Starting klogd: OK
+Running sysctl: OK
+net.ipv4.ip_forward = 0
+net.ipv4.icmp_echo_ignore_broadcasts = 1
+net.ipv4.icmp_ignore_bogus_error_responses = 1
+net.ipv4.conf.all.rp_filter = 1
+net.ipv4.conf.default.rp_filter = 1
+net.ipv4.conf.all.accept_redirects = 0
+net.ipv4.conf.default.accept_redirects = 0
+net.ipv4.conf.all.send_redirects = 0
+net.ipv4.conf.all.accept_source_route = 0
+net.ipv4.conf.default.accept_source_route = 0
+net.ipv4.tcp_syncookies = 1
+kernel.dmesg_restrict = 1
+kernel.kptr_restrict = 2
+fs.suid_dumpable = 0
+Starting network: udhcpc: started, v1.36.1
+udhcpc: broadcasting discover
+udhcpc: broadcasting select for 10.0.2.15, server 10.0.2.2
+udhcpc: lease of 10.0.2.15 obtained from 10.0.2.2, lease time 86400
+OK
+EdgeOS-ML scheduled sample inference. Log /var/log/edgeos-ml/startup.log
+
+EdgeOS-ML on QEMU virt
+edgeos-ml login: root
+# printf '\n'; { edgeos-checks; }; edgeos_rc=$?; printf '\nEDGEOS_COMMAND_%s:%s\
+n' END "$edgeos_rc"
+
+Linux edgeos-ml 6.1.160-edgeos-ml #1 SMP Fri Nov 20 17:44:46 UTC 2026 aarch64 GNU/Linux
+EDGEOS_CHECK PASS aarch64
+EDGEOS_CHECK PASS custom-kernel
+EDGEOS_CHECK PASS root-read-only
+EDGEOS_CHECK PASS reject-root-writes
+EDGEOS_CHECK PASS overlayfs
+EDGEOS_CHECK PASS overlay-writes
+EDGEOS_CHECK PASS tmpfs-/tmp
+EDGEOS_CHECK PASS writable-/tmp
+EDGEOS_CHECK PASS tmpfs-/run
+EDGEOS_CHECK PASS writable-/run
+EDGEOS_CHECK PASS tmpfs-/var/log
+EDGEOS_CHECK PASS writable-/var/log
+EDGEOS_CHECK PASS CONFIG_VIRTIO_MMIO
+EDGEOS_CHECK PASS CONFIG_VIRTIO_BLK
+EDGEOS_CHECK PASS CONFIG_VIRTIO_NET
+EDGEOS_CHECK PASS CONFIG_SERIAL_AMBA_PL011_CONSOLE
+EDGEOS_CHECK PASS CONFIG_EXT4_FS
+EDGEOS_CHECK PASS CONFIG_OVERLAY_FS
+EDGEOS_CHECK PASS CONFIG_STRICT_KERNEL_RWX
+EDGEOS_CHECK PASS CONFIG_STACKPROTECTOR_STRONG
+EDGEOS_CHECK PASS CONFIG_RANDOMIZE_BASE
+-P INPUT DROP
+-P FORWARD DROP
+-P OUTPUT ACCEPT
+-A INPUT -i lo -j ACCEPT
+-A INPUT -p udp -m udp --sport 67 --dport 68 -j ACCEPT
+-A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+EDGEOS_CHECK PASS firewall-input
+-P INPUT DROP
+-P FORWARD DROP
+-P OUTPUT ACCEPT
+-A INPUT -i lo -j ACCEPT
+-A INPUT -p udp -m udp --sport 67 --dport 68 -j ACCEPT
+-A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+EDGEOS_CHECK PASS firewall-forward
+EDGEOS_CHECK PASS forwarding-disabled
+EDGEOS_CHECK PASS reverse-path-filter
+EDGEOS_CHECK PASS redirects-disabled
+EDGEOS_CHECK PASS syn-cookies
+EDGEOS_CHECK PASS dmesg-restricted
+EDGEOS_CHECK PASS kernel-pointers-restricted
+EDGEOS_CHECK PASS protected-model
+EDGEOS_CHECK PASS virtual-network
+EDGEOS_CHECK PASS guest-device-tree
+EDGEOS_CHECK PASS installed-model
+
+EDGEOS_COMMAND_END:0
+# printf '\n'; { n=0; while ! grep -qx EDGEOS_SAMPLE_BATCH_OK /var/log/edgeos-ml
+/startup.log 2>/dev/null && [ "$n" -lt 90 ]; do /etc/init.d/S99edge_ml status >/
+dev/null || break; sleep 1; n=$((n+1)); done; grep -qx EDGEOS_SAMPLE_BATCH_OK /v
+ar/log/edgeos-ml/startup.log || { cat /var/log/edgeos-ml/startup.log; false; }; 
+/etc/init.d/S99edge_ml status && test "$(stat -c %a /var/log/edgeos-ml/startup.l
+og)" = 640; }; edgeos_rc=$?; printf '\nEDGEOS_COMMAND_%s:%s\n' END "$edgeos_rc"
+
+EdgeOS-ML sample batch completed
+
+EDGEOS_COMMAND_END:0
+# printf '\n'; { cat /var/log/edgeos-ml/startup.log; }; edgeos_rc=$?; printf '\n
+EDGEOS_COMMAND_%s:%s\n' END "$edgeos_rc"
+
+2026-11-21 03:49:12 [INFO] Loaded 1001 class labels from /opt/ml_app/models/labels.txt
+2026-11-21 03:49:12 [INFO] Loading TFLite model from: /opt/ml_app/models/mobilenet.tflite via backend: tflite_runtime
+2026-11-21 03:49:12 [INFO] Model Loaded in 128.66 ms
+2026-11-21 03:49:12 [INFO] Input Tensor : Shape=[  1 224 224   3], DType=<class 'numpy.uint8'>
+2026-11-21 03:49:12 [INFO] Output Tensor: Shape=[   1 1001], DType=<class 'numpy.uint8'>
+EDGEOS_MODEL {"backend": "tflite_runtime", "input": "uint8", "load_ms": 185.29828800000024, "output": "uint8", "sha256": "7aad0c74c5e3c06e5eb3c827e13304fdd68a83da6087d92ee169c24ff9fd4776", "threads": 1, "uid": 100}
+EDGEOS_PREDICTION {"class_id": 405, "confidence": 0.7984, "error": null, "image": "airliner.jpg", "is_real_inference": true, "latency_ms": 650.888, "model_name": "mobilenet.tflite", "predicted_class": "airliner", "runtime_backend": "tflite_runtime", "status": "REAL_INFERENCE", "top_predictions": [{"class_id": 405, "confidence": 0.7984189987182617, "label": "airliner"}, {"class_id": 909, "confidence": 0.1818181872367859, "label": "wing"}, {"class_id": 404, "confidence": 0.007905138656497002, "label": "aircraft carrier, carrier, flattop, attack aircraft carrier"}]}
+EDGEOS_PREDICTION {"class_id": 286, "confidence": 0.5645, "error": null, "image": "cat.jpg", "is_real_inference": true, "latency_ms": 588.59, "model_name": "mobilenet.tflite", "predicted_class": "Egyptian cat", "runtime_backend": "tflite_runtime", "status": "REAL_INFERENCE", "top_predictions": [{"class_id": 286, "confidence": 0.5645161271095276, "label": "Egyptian cat"}, {"class_id": 282, "confidence": 0.3104838728904724, "label": "tabby, tabby cat"}, {"class_id": 283, "confidence": 0.11693548411130905, "label": "tiger cat"}]}
+EDGEOS_PREDICTION {"class_id": 505, "confidence": 0.9802, "error": null, "image": "coffee_mug.jpg", "is_real_inference": true, "latency_ms": 526.53, "model_name": "mobilenet.tflite", "predicted_class": "coffee mug", "runtime_backend": "tflite_runtime", "status": "REAL_INFERENCE", "top_predictions": [{"class_id": 505, "confidence": 0.9802371263504028, "label": "coffee mug"}, {"class_id": 969, "confidence": 0.015810277312994003, "label": "cup"}, {"class_id": 506, "confidence": 0.003952569328248501, "label": "coffeepot"}]}
+EDGEOS_PREDICTION {"class_id": 259, "confidence": 0.9528, "error": null, "image": "dog.jpg", "is_real_inference": true, "latency_ms": 586.32, "model_name": "mobilenet.tflite", "predicted_class": "Samoyed, Samoyede", "runtime_backend": "tflite_runtime", "status": "REAL_INFERENCE", "top_predictions": [{"class_id": 259, "confidence": 0.9527559280395508, "label": "Samoyed, Samoyede"}, {"class_id": 260, "confidence": 0.019685039296746254, "label": "Pomeranian"}, {"class_id": 249, "confidence": 0.003937007859349251, "label": "Eskimo dog, husky"}]}
+EDGEOS_PREDICTION {"class_id": 818, "confidence": 0.6969, "error": null, "image": "sports_car.jpg", "is_real_inference": true, "latency_ms": 595.898, "model_name": "mobilenet.tflite", "predicted_class": "sports car, sport car", "runtime_backend": "tflite_runtime", "status": "REAL_INFERENCE", "top_predictions": [{"class_id": 818, "confidence": 0.6968504190444946, "label": "sports car, sport car"}, {"class_id": 752, "confidence": 0.25984251499176025, "label": "racer, race car, racing car"}, {"class_id": 512, "confidence": 0.015748031437397003, "label": "convertible"}]}
+EDGEOS_PREDICTION {"class_id": 921, "confidence": 1.0, "error": null, "image": "traffic_light.jpg", "is_real_inference": true, "latency_ms": 512.545, "model_name": "mobilenet.tflite", "predicted_class": "traffic light, traffic signal, stoplight", "runtime_backend": "tflite_runtime", "status": "REAL_INFERENCE", "top_predictions": [{"class_id": 921, "confidence": 1.0, "label": "traffic light, traffic signal, stoplight"}, {"class_id": 1000, "confidence": 0.0, "label": "toilet tissue, toilet paper, bathroom tissue"}, {"class_id": 340, "confidence": 0.0, "label": "sorrel"}]}
+EDGEOS_SAMPLE_BATCH_OK
+
+EDGEOS_COMMAND_END:0
+# printf '\n'; { /etc/init.d/S99edge_ml stop && { /etc/init.d/S99edge_ml status;
+ test "$?" = 3; }; }; edgeos_rc=$?; printf '\nEDGEOS_COMMAND_%s:%s\n' END "$edge
+os_rc"
+
+EdgeOS-ML stopped or failed. Check /var/log/edgeos-ml/startup.log
+
+EDGEOS_COMMAND_END:0
+# printf '\n'; { echo EDGEOS_DTB_BEGIN; gzip -c /sys/firmware/fdt | base64; echo
+ EDGEOS_DTB_END; }; edgeos_rc=$?; printf '\nEDGEOS_COMMAND_%s:%s\n' END "$edgeos
+_rc"
+
+EDGEOS_DTB_BEGIN
+H4sIAAAAAAAAA+3ZvY8cZx0H8Gfvzo4dJ8F5ITgmBJMLSQi39t3ZcQwi0aVCCAVSIDpk7e3O3a28
+b9mXsy9VFGhTUaWjQEKCIgUFgoYmEkUkREUD/wJFulSEmd2Z3bnzY2499ecjrXae3Wee72+e3Wdu
+Z+4fj//3P+FiyOyE8Pw4fd5MH0+mj9mrofbP9PUb4cFq+fNq+lhLH38J4YPVvJ2N83Kn3Zvc22hN
+ut2j+mF7mGWslPpfPtG+UGpn+4fI/tPcwajZPp5d+/unIZwptf/26Wy7aP/1V8eyan/8dFZ/kf2b
+g8NmMd56ttEYdjeynPrW1c1FY/Pq9rwxzc/GrHWTbn94tHNjc6YYJ5vH3+UTHErP2XuPpI+PZvuF
+UTHOoNMY7/WH3fruZLTTXAz2gDnOxv+8+DAeywc5MZ/lY7xcaj+XdXwv6U42itAwancHnSTLzvtM
+a9q7W2/u7e98b3N7Xs1q/jG8ffI4z68U1YRL5c9xmjMbqN7ttvvl8bPPtd2/nb280zg+f+WM7PA+
+zMe+WDqOefaj8+iVUNonzMbfyGPjmdunZz4ZzywO+OEzb5ye+VQ8c61y5s3TM5+OZ56tnHnr9Mxn
+4pnnKmc2Ts/8ajyz+BY9fGbz9Mxn45mPVc5MTs/8WjzziaqZW0usz0vxzIuVM5dYn8/FM5+qnLnE
++iyfT0uZz1TOXGJ9fj2e+WzlzCXW5/PxzEuVM5dYn9+IZ16unLnE+nwhnvl85cwl1uc345kvVM3c
+XmJ9XolnXqmcucT6/FY888XKmUuszxfjmS9Vzlxifa7HM1+unLnE+nwpnvlq5cwl1ue345mvVc5c
+Yn2+HM/cqJy5xPp8JZ55tWrm9SXW56vxzM3KmUusz+/EM7crZy6xPl+LZxaXnA+fucT6/G4882bl
+zCXW50Y881blzCXWZz2e+f3KmUusz6vxzB9UzlxifV6LZ761dOb+oN2v30mORrMdVkN+KXni9dqg
+fzcZ9vf2wqJfOmbtt+n1eHHfoXg9u7/wcfo8ztvpj9Dar3/47o9+euXHydGVd+cDreY15Nf+mze3
+0svs64uL/nysMChlnE+7PtEY7N4eNDt38uMqMh9J+5WPt5ijR/Jxinn8ZWmfu2FxX+RS9u707kZW
+y2xr2O4mzaTTKcadz/H54ohnv+tnx9BsJztbm+UbF/k+tVaY/16c15S+t5IWXPt5OK6W3+MoK+ai
+bCXSby3SbzXS70yk31qk39nZ6+dOq28t0i9W35lIv1h9sdxYffm8XDytvjORfrH6zkb6xeqL5cbq
+y+fl0mn1nY30i9W3GukXqy+WG6uv+B4U36/PwuJ88rP08XntxA5vfbk4iuLuz8UTz1e/nC+2D0L8
+ubyWdk7sX6yZn+S7rBV54f5z4bl0+4189y8Xx1ErfnAWx5VdOK2U2hfy7aL90WB2QzNrTy8m03b9
+oD8a15Nmo1vfT3rJsN1Mzz1hcb66np2vto6v9Srnp5Ww+AyKOQnn5xN/sdjnUraRn5+uR85PRV1b
+WV0nzkFPZnVNGsNxVlapvg9L85jXF62xFq2xKDFe49YDa+xOTmZk46f5q+WM6d7p4/BWPd3j8Pp8
+/3Zv3Ny5Fb0/PCjdH75S1HmuKDOf03O1Y+2s79NFXrM/HCf36o2t1+v76QdejJX5PPz/79NKqe+/
+S+99lm/XDre7adnzG8nlmu+b23PF4lrMbeaLMP+bOqs3LbKejlvfGza6SQifhNLf1L1OY3Swcyzr
+k7D4HOfzU1iLP89/EzT32vXpmLO3phnNwST/iXBsbsrtC/lMZ33r3cZgOvOjfvNOMp7WVmt2JqNx
+MtzM96uln0GyeXyMP6RzND+u7P2t+9+vlY590Xcw2Tkx1iAfq2gXc5C1s/Phx9P/bvSHxe+XrxRz
+XXw33tgOO6X9P0ozQjlv6/682om82kPm1R6QN80cpwtsuMjMDrdYU4/nayrbfqK0faG0/Whp3WXu
+hcX3o7QGZylF+436PHVaQ3pOqefnlJPHXrSz08Uv0i7bN7oH74fjf3feqfVulvfbKY0z/e26176X
+tOrNTvq1Wcx1eoJOevN+6bTXft/s90b9TvLmeHz09jtvb25sbb2eLrgrw35//Oa1VnJ47bDVSFvT
+F+422uPwpz//azHvtcvXjp9AXwmL31TLPPJz6fyivPw5nW/2u4PGuL3bScJ6o9UaJqNRPTsxjsL6
+qP1+km93+62kE+40Rp1hfZQkrTDs7c821qeHn3ebbe8Nk/cmSa95lLf7k/FgMq730pPBKAwOGr1W
+Gtbo3G0cjer9XkjPnMlwOBmMRyGdi3YzuT0+GiQh6TXSourdZHzQT/OS/ZB9xXYbvTv1u+3W+GCx
+X33QGCa9cVhfvDIrp9Tu98bDfqeTfjmGjd5+Wkd31C6/Oq20OIBZpaNxK608HTzNmv3XM/v72+p3
+G+1e2J2M6tORQqvbSAc6SKYlZKNmZ5NF8n2t9DG6E9an1zKzMmebi1o6jd10smeRzXTipx1GYTf9
+djSG+6NsHm6PJqNB0mtNt7MLl+lzL3Tb+8PGOAkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAADw8P4HOA7BuQAAEAA=
+EDGEOS_DTB_END
+
+EDGEOS_COMMAND_END:0
+# printf '\n'; { awk '/^MemTotal:/ {total=$2} /^MemAvailable:/ {available=$2}
+>     END {printf "EDGEOS_SYSTEM idle_ram_kib %d\n", total-available}' /proc/mem
+info; df -kP / | awk 'NR==2 {printf "EDGEOS_SYSTEM rootfs_capacity_kib %d\nEDGEO
+S_SYSTEM rootfs_used_kib %d\n", $2,$3}'; }; edgeos_rc=$?; printf '\nEDGEOS_COMMA
+ND_%s:%s\n' END "$edgeos_rc"
+
+EDGEOS_SYSTEM idle_ram_kib 135336
+EDGEOS_SYSTEM rootfs_capacity_kib 117203
+EDGEOS_SYSTEM rootfs_used_kib 104277
+
+EDGEOS_COMMAND_END:0
+# printf '\n'; { OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 python3 /opt/m
+l_app/guest_workload.py benchmark; }; edgeos_rc=$?; printf '\nEDGEOS_COMMAND_%s:
+%s\n' END "$edgeos_rc"
+
+2026-11-21 03:49:24 [INFO] Loaded 1001 class labels from /opt/ml_app/models/labels.txt
+2026-11-21 03:49:24 [INFO] Loading TFLite model from: /opt/ml_app/models/mobilenet.tflite via backend: tflite_runtime
+2026-11-21 03:49:24 [INFO] Model Loaded in 67.67 ms
+2026-11-21 03:49:24 [INFO] Input Tensor : Shape=[  1 224 224   3], DType=<class 'numpy.uint8'>
+2026-11-21 03:49:24 [INFO] Output Tensor: Shape=[   1 1001], DType=<class 'numpy.uint8'>
+EDGEOS_MODEL {"backend": "tflite_runtime", "input": "uint8", "load_ms": 118.95144000000002, "output": "uint8", "sha256": "7aad0c74c5e3c06e5eb3c827e13304fdd68a83da6087d92ee169c24ff9fd4776", "threads": 1, "uid": 0}
+EDGEOS_BENCHMARK {"inference_fps": 1.7924386513225556, "latencies_ms": [509.301, 521.722, 491.136, 505.366, 494.577, 707.396, 647.402, 608.827, 559.784, 594.272, 595.561, 537.794, 540.4, 561.896, 551.866, 552.228, 518.212, 509.251, 561.206, 589.786], "mean_ms": 557.89915, "median_ms": 552.047, "model_load_ms": 118.95144000000002, "p95_ms": 647.402, "peak_rss_kib": 61316, "runs": 20, "threads": 1, "warmup": 3}
+
+EDGEOS_COMMAND_END:0
+# poweroff
+# Stopping network: OK
+Stopping klogd: OK
+Stopping syslogd: OK
+umount: devtmpfs busy - remounted read-only
+The system is going down NOW!
+Sent SIGTERM to all processes
+Sent SIGKILL to all processes
+Requesting system poweroff
+reboot: Power down

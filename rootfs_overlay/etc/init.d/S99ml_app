@@ -1,47 +1,105 @@
 #!/bin/sh
 # ==============================================================================
-# /etc/init.d/S99ml_app - SysV Init Service for Edge ML Daemon
-# Automatically starts inference vision loop on boot
+# /etc/init.d/S99ml_app - SysV Init Service for Edge ML Vision Appliance
+# Target Platform: Raspberry Pi 4 (AArch64 / Cortex-A72)
 # ==============================================================================
 
-DAEMON="python3"
-DAEMON_ARGS="/opt/ml_app/inference.py --daemon"
+DAEMON="/usr/bin/python3"
+APP_DIR="/opt/ml_app"
+SCRIPT="$APP_DIR/inference.py"
+MODEL="$APP_DIR/models/mobilenet.tflite"
+LABELS="$APP_DIR/models/labels.txt"
 PIDFILE="/var/run/ml_app.pid"
 LOGFILE="/var/log/ml_app.log"
+DAEMON_ARGS="$SCRIPT --model $MODEL --labels $LABELS --daemon"
+
+check_prereqs() {
+    if [ ! -x "$DAEMON" ]; then
+        echo "[-] ERROR: Python 3 interpreter not found at $DAEMON"
+        return 1
+    fi
+    if [ ! -f "$SCRIPT" ]; then
+        echo "[-] ERROR: ML inference application not found at $SCRIPT"
+        return 1
+    fi
+    if [ ! -f "$MODEL" ]; then
+        echo "[-] ERROR: TFLite model weights not found at $MODEL"
+        return 1
+    fi
+    return 0
+}
 
 case "$1" in
     start)
-        echo -n "Starting Edge ML Inference Daemon: "
+        echo -n "Starting Edge ML Vision Service: "
         if [ -f "$PIDFILE" ] && kill -0 $(cat "$PIDFILE") 2>/dev/null; then
-            echo "[ALREADY RUNNING]"
+            echo "[ALREADY RUNNING - PID $(cat $PIDFILE)]"
             exit 0
         fi
-        nohup $DAEMON $DAEMON_ARGS > "$LOGFILE" 2>&1 &
-        echo $! > "$PIDFILE"
-        echo "[OK]"
-        ;;
-    stop)
-        echo -n "Stopping Edge ML Inference Daemon: "
-        if [ -f "$PIDFILE" ]; then
-            kill $(cat "$PIDFILE") 2>/dev/null
+
+        if ! check_prereqs; then
+            echo "[FAILED - MISSING PREREQUISITES]"
+            exit 1
+        fi
+
+        # Launch in background with standard output redirected to log
+        $DAEMON $DAEMON_ARGS >> "$LOGFILE" 2>&1 &
+        PID=$!
+        echo $PID > "$PIDFILE"
+
+        # Verify child process stayed alive
+        sleep 1
+        if kill -0 $PID 2>/dev/null; then
+            echo "[OK - PID $PID]"
+        else
+            echo "[FAILED TO STAY ALIVE - CHECK $LOGFILE]"
             rm -f "$PIDFILE"
-            echo "[OK]"
+            exit 1
+        fi
+        ;;
+
+    stop)
+        echo -n "Stopping Edge ML Vision Service: "
+        if [ -f "$PIDFILE" ]; then
+            PID=$(cat "$PIDFILE")
+            if kill -0 $PID 2>/dev/null; then
+                kill $PID 2>/dev/null
+                # Allow grace period for cleanup
+                count=0
+                while kill -0 $PID 2>/dev/null && [ $count -lt 5 ]; do
+                    sleep 1
+                    count=$((count + 1))
+                done
+                if kill -0 $PID 2>/dev/null; then
+                    kill -9 $PID 2>/dev/null
+                fi
+                rm -f "$PIDFILE"
+                echo "[OK]"
+            else
+                rm -f "$PIDFILE"
+                echo "[NOT RUNNING (STALE PID)]"
+            fi
         else
             echo "[NOT RUNNING]"
         fi
         ;;
+
     restart)
         $0 stop
         sleep 1
         $0 start
         ;;
+
     status)
         if [ -f "$PIDFILE" ] && kill -0 $(cat "$PIDFILE") 2>/dev/null; then
-            echo "Edge ML Inference Daemon is running (PID $(cat $PIDFILE))."
+            echo "Edge ML Vision Service is RUNNING (PID $(cat $PIDFILE))."
+            exit 0
         else
-            echo "Edge ML Inference Daemon is stopped."
+            echo "Edge ML Vision Service is STOPPED."
+            exit 3
         fi
         ;;
+
     *)
         echo "Usage: $0 {start|stop|restart|status}"
         exit 1

@@ -1,23 +1,26 @@
 # ==============================================================================
 # Buildroot Custom ML Distro Configuration - Raspberry Pi 4 (Track A Custom)
-# Points to custom kernel defconfig with ML memory tuning & driver pruning
+# Verified and integrated for Edge ML inference appliance
 # ==============================================================================
 
 BR2_aarch64=y
 BR2_cortex_a72=y
 BR2_ARM_FPU_VFPV4=y
 
-# Toolchain
+# Toolchain Configuration
 BR2_TOOLCHAIN_BUILDROOT_CXX=y
 BR2_TOOLCHAIN_BUILDROOT_GLIBC=y
 BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_6_1=y
 
-# System
+# System Identification
 BR2_TARGET_GENERIC_HOSTNAME="rpi4-mledge"
 BR2_TARGET_GENERIC_ISSUE="Custom Linux Distribution for Edge ML (Track A Optimized)"
 BR2_SYSTEM_DHCP="eth0"
 
-# Custom Linux Kernel
+# Custom Rootfs Overlay (Integrates ML application, weights, init scripts, and firewall)
+BR2_ROOTFS_OVERLAY="rootfs_overlay"
+
+# Custom Linux Kernel (Optimized 6.1.y monolith for BCM2711)
 BR2_LINUX_KERNEL=y
 BR2_LINUX_KERNEL_CUSTOM_TARBALL=y
 BR2_LINUX_KERNEL_CUSTOM_TARBALL_LOCATION="$(call github,raspberrypi,linux,17f135b742c4edb340afb365873c3a574f7e16cb)/linux-17f135b742c4edb340afb365873c3a574f7e16cb.tar.gz"
@@ -27,26 +30,39 @@ BR2_LINUX_KERNEL_DTS_SUPPORT=y
 BR2_LINUX_KERNEL_INTREE_DTS_NAME="broadcom/bcm2711-rpi-4-b"
 BR2_LINUX_KERNEL_NEEDS_HOST_OPENSSL=y
 
-# Raspberry Pi Firmware
+# Raspberry Pi 4 Bootloader & Firmware
 BR2_PACKAGE_RPI_FIRMWARE=y
 BR2_PACKAGE_RPI_FIRMWARE_VARIANT_PI4=y
 BR2_PACKAGE_RPI_FIRMWARE_CONFIG_FILE="board/raspberrypi4-64/config_4_64bit.txt"
 
-# Host generation tools
-BR2_PACKAGE_HOST_DOSFSTOOLS=y
-BR2_PACKAGE_HOST_GENIMAGE=y
-BR2_PACKAGE_HOST_MTOOLS=y
+# Target Packages: Python 3 Runtime & Scientific Stack
+BR2_PACKAGE_PYTHON3=y
+BR2_PACKAGE_PYTHON3_PY_PYC=y
+BR2_PACKAGE_PYTHON3_ZLIB=y
+BR2_PACKAGE_PYTHON3_SSL=y
+BR2_PACKAGE_PYTHON_NUMPY=y
+BR2_PACKAGE_LIBFLATBUFFERS=y
 
-# Target Filesystem
-BR2_TARGET_ROOTFS_EXT2=y
-BR2_TARGET_ROOTFS_EXT2_4=y
-BR2_TARGET_ROOTFS_EXT2_SIZE="120M"
-BR2_ROOTFS_POST_BUILD_SCRIPT="board/raspberrypi4-64/post-build.sh"
-BR2_ROOTFS_POST_IMAGE_SCRIPT="board/raspberrypi4-64/post-image.sh"
+# Target Packages: Security & Network Hardening
+BR2_PACKAGE_IPTABLES=y
+BR2_PACKAGE_DROPBEAR=y
 
-# Kernel Utilities
+# Target Packages: Kernel Module & System Utilities
 BR2_PACKAGE_BUSYBOX_SHOW_OTHERS=y
 BR2_PACKAGE_KMOD_TOOLS=y
 BR2_PACKAGE_XZ=y
 BR2_PACKAGE_KMOD=y
 BR2_PACKAGE_HOST_KMOD_XZ=y
+
+# Host Filesystem Generation Utilities
+BR2_PACKAGE_HOST_DOSFSTOOLS=y
+BR2_PACKAGE_HOST_GENIMAGE=y
+BR2_PACKAGE_HOST_MTOOLS=y
+
+# Target Filesystem (Ext4 Rootfs sized to accommodate Python, NumPy & Model)
+BR2_TARGET_ROOTFS_EXT2=y
+BR2_TARGET_ROOTFS_EXT2_4=y
+BR2_TARGET_ROOTFS_EXT2_SIZE="250M"
+BR2_TARGET_ROOTFS_TAR=y
+BR2_ROOTFS_POST_BUILD_SCRIPT="board/raspberrypi4-64/post-build.sh"
+BR2_ROOTFS_POST_IMAGE_SCRIPT="board/raspberrypi4-64/post-image.sh"

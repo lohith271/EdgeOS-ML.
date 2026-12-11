@@ -3,6 +3,8 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# Temporary uploads & logs
+# Temporary uploads, archives & logs
 test_images/temp_uploaded.jpg
 *.log
+build_log.txt
+*.zip

@@ -1,0 +1,24 @@
+# Raspberry Pi 4 Model B (64-bit) Firmware Configuration
+# Track A: Application-Specific Linux Distribution for ML
+
+start_file=start4.elf
+fixup_file=fixup4.dat
+
+kernel=Image
+
+# Disable overscan
+disable_overscan=1
+
+# Memory allocation for GPU / CMA
+gpu_mem_256=64
+gpu_mem_512=64
+gpu_mem_1024=64
+
+# UART serial console on GPIO 14/15
+dtoverlay=miniuart-bt
+
+# Enable 64-bit ARM execution mode
+arm_64bit=1
+
+# Enable camera interface
+start_x=1

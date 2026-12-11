@@ -1,0 +1,54 @@
+#!/bin/sh
+set -eu
+app=/opt/ml_app/guest_workload.py
+logdir=/var/log/edgeos-ml
+log=$logdir/startup.log
+pid=/run/edgeos-ml.pid
+enabled=/run/edgeos-ml.enabled
+python=/usr/bin/python3.11
+export OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+
+match() {
+    start-stop-daemon -K -q -t -p "$pid" -u edgeos -x "$python"
+}
+
+case "${1:-}" in
+    start)
+        if match; then echo "EdgeOS-ML is running"; exit 0; fi
+        if [ ! -r "$app" ] || [ ! -x "$python" ]; then
+            echo "Missing EdgeOS-ML guest application or Python" >&2
+            exit 1
+        fi
+        mkdir -p "$logdir"
+        chown edgeos:edgeos "$logdir"
+        chmod 0750 "$logdir"
+        rm -f "$log" "$pid"
+        umask 027
+        start-stop-daemon -S -q -b -m -p "$pid" -c edgeos \
+            -x "$python" -- -u "$app" samples --service-log "$log"
+        touch "$enabled"
+        echo "EdgeOS-ML scheduled sample inference. Log $log"
+        ;;
+    stop)
+        if match; then
+            start-stop-daemon -K -q -p "$pid" -u edgeos -x "$python"
+            for attempt in 1 2 3 4 5; do
+                if ! match; then break; fi
+                sleep 1
+            done
+            if match; then echo "EdgeOS-ML process did not stop" >&2; exit 1; fi
+        fi
+        rm -f "$pid" "$enabled"
+        ;;
+    status)
+        if match; then echo "EdgeOS-ML running"; exit 0; fi
+        if [ -f "$enabled" ] && [ -f "$log" ] && grep -qx EDGEOS_SAMPLE_BATCH_OK "$log"; then
+            echo "EdgeOS-ML sample batch completed"
+            exit 0
+        fi
+        echo "EdgeOS-ML stopped or failed. Check $log"
+        exit 3
+        ;;
+    restart) "$0" stop; "$0" start ;;
+    *) echo "Usage: $0 {start|stop|restart|status}" >&2; exit 2 ;;
+esac

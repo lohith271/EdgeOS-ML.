@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Edge ML Inference Pipeline - Track A: MobileNetV2 Image Classification
-Target Platform: Custom Embedded Linux (Raspberry Pi 4 / ARM64)
-Runtime Engine: TensorFlow Lite Runtime / FlatBuffers Interpreter
+Edge ML Inference Engine - Track A: MobileNetV2 Image Classification
+Target Platform: Custom Embedded Linux (Raspberry Pi 4 / ARM64 & Host Evaluation)
+Runtime Engine: TensorFlow Lite / LiteRT FlatBuffers Interpreter
 """
 
 import os
@@ -10,9 +10,9 @@ import sys
 import time
 import argparse
 import logging
-from typing import List, Tuple, Dict, Any
+from typing import List, Tuple, Dict, Any, Optional
 
-# Configure structured logging for edge daemon
+# Configure structured logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s [%(levelname)s] %(message)s',
@@ -20,17 +20,40 @@ logging.basicConfig(
 )
 logger = logging.getLogger("EdgeML-Inference")
 
-# Try importing TensorFlow Lite runtime; fallback to mock/simulated engine if running in headless verification
+# Status Constants for Honest Operational Reporting
+STATUS_REAL_INFERENCE = "REAL_INFERENCE"
+STATUS_SIMULATION = "SIMULATION"
+STATUS_RUNTIME_UNAVAILABLE = "RUNTIME_UNAVAILABLE"
+STATUS_MODEL_UNAVAILABLE = "MODEL_UNAVAILABLE"
+STATUS_ERROR = "ERROR"
+
+# Multi-backend loader for TensorFlow Lite / LiteRT
+TFLITE_BACKEND = None
+tflite_interpreter = None
+
 try:
-    import tflite_runtime.interpreter as tflite
-    TFLITE_AVAILABLE = True
+    # Priority 1: Google LiteRT (modern runtime for Python 3.11/3.12+)
+    import ai_edge_litert.interpreter as tflite
+    tflite_interpreter = tflite.Interpreter
+    TFLITE_BACKEND = "ai_edge_litert"
 except ImportError:
     try:
-        import tensorflow.lite as tflite
-        TFLITE_AVAILABLE = True
+        # Priority 2: Standalone tflite_runtime (standard on embedded Linux)
+        import tflite_runtime.interpreter as tflite
+        tflite_interpreter = tflite.Interpreter
+        TFLITE_BACKEND = "tflite_runtime"
     except ImportError:
-        TFLITE_AVAILABLE = False
-        logger.warning("tflite_runtime not installed in host test environment. Running in benchmark simulation mode.")
+        try:
+            # Priority 3: Full TensorFlow Lite module (common on development hosts)
+            import tensorflow.lite as tflite
+            tflite_interpreter = tflite.Interpreter
+            TFLITE_BACKEND = "tensorflow.lite"
+        except ImportError:
+            TFLITE_BACKEND = None
+            tflite_interpreter = None
+            logger.warning("[BACKEND] No TFLite runtime backend found. Real inference unavailable.")
+
+HAS_TFLITE_RUNTIME = (tflite_interpreter is not None)
 
 try:
     import numpy as np
@@ -39,22 +62,64 @@ except ImportError:
     NUMPY_AVAILABLE = False
     logger.error("NumPy is required for tensor manipulation.")
 
+try:
+    from PIL import Image
+    PIL_AVAILABLE = True
+except ImportError:
+    PIL_AVAILABLE = False
+
+try:
+    import cv2
+    CV2_AVAILABLE = True
+except ImportError:
+    CV2_AVAILABLE = False
+
+
+def resolve_default_path(filename: str, subfolder: str = "models") -> str:
+    """Finds a file across common repository and rootfs installation locations."""
+    candidates = [
+        os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), subfolder, filename),
+        os.path.join("/opt/ml_app", subfolder, filename),
+        os.path.join("/opt/ml_app", filename),
+        os.path.join(os.getcwd(), subfolder, filename),
+        os.path.join(os.getcwd(), filename),
+    ]
+    for c in candidates:
+        if os.path.exists(c):
+            return c
+    return candidates[0]
+
 
 class EdgeClassifier:
-    """Manages TensorFlow Lite model loading, memory allocation, and inference execution."""
+    """Manages TensorFlow Lite model loading, preprocessing, and inference execution."""
 
-    def __init__(self, model_path: str, labels_path: str, num_threads: int = 4):
-        self.model_path = model_path
-        self.labels_path = labels_path
+    def __init__(self, model_path: Optional[str] = None, labels_path: Optional[str] = None, num_threads: int = 4, force_emulation: bool = False):
+        self.model_path = model_path or resolve_default_path("mobilenet.tflite", "models")
+        self.labels_path = labels_path or resolve_default_path("labels.txt", "models")
         self.num_threads = num_threads
+        self.force_emulation = force_emulation
         self.interpreter = None
         self.input_details = None
         self.output_details = None
-        self.labels = []
-        self.last_image_source = None
+        self.labels: List[str] = []
+        self.backend = None
+        self.is_quantized = False
+        # Default quantization expectation based on model naming when runtime is absent
+        if self.model_path and "mobilenet" in os.path.basename(self.model_path).lower():
+            self.is_quantized = True
+        self.init_status = STATUS_SIMULATION if force_emulation else STATUS_RUNTIME_UNAVAILABLE
 
         self._load_labels()
-        self._init_interpreter()
+        if not self.force_emulation:
+            self._init_interpreter()
+        else:
+            self.init_status = STATUS_SIMULATION
+            logger.warning("[MODE: EXPLICIT EMULATION] Skipping hardware runtime initialization.")
+
+    @property
+    def has_real_runtime(self) -> bool:
+        """Returns True if a real TFLite/LiteRT interpreter is initialized and ready."""
+        return self.interpreter is not None and self.init_status == STATUS_REAL_INFERENCE
 
     def _load_labels(self):
         """Loads ImageNet label mapping file."""
@@ -63,248 +128,343 @@ class EdgeClassifier:
                 self.labels = [line.strip() for line in f.readlines()]
             logger.info(f"Loaded {len(self.labels)} class labels from {self.labels_path}")
         else:
-            logger.warning(f"Label file {self.labels_path} not found. Using generic indices.")
+            logger.warning(f"Label file not found at {self.labels_path}. Using fallback numeric indices.")
             self.labels = [f"Class_{i}" for i in range(1001)]
 
     def _init_interpreter(self):
-        """Initializes the TensorFlow Lite Interpreter and allocates hardware tensor buffers."""
-        if TFLITE_AVAILABLE and os.path.exists(self.model_path):
-            logger.info(f"Loading TFLite model from: {self.model_path}")
-            # Hardware-optimized thread allocation for Raspberry Pi 4 (4 Cortex-A72 cores)
-            self.interpreter = tflite.Interpreter(
+        """Initializes the TFLite Interpreter, validates model integrity, and allocates tensor buffers."""
+        if not self.model_path or not os.path.exists(self.model_path):
+            self.init_status = STATUS_MODEL_UNAVAILABLE
+            logger.error(f"[MODEL MISSING] Model file not found at: {self.model_path}")
+            return
+
+        model_size = os.path.getsize(self.model_path)
+        if model_size < 1000000:
+            self.init_status = STATUS_ERROR
+            logger.error(f"[MODEL CORRUPT] Model size unexpectedly small: {model_size} bytes")
+            return
+
+        if tflite_interpreter is None:
+            self.init_status = STATUS_RUNTIME_UNAVAILABLE
+            logger.warning("[NO ENGINE] Neither ai_edge_litert, tflite_runtime, nor tensorflow.lite is available.")
+            return
+
+        try:
+            t0 = time.perf_counter()
+            logger.info(f"Loading TFLite model from: {self.model_path} via backend: {TFLITE_BACKEND}")
+            self.interpreter = tflite_interpreter(
                 model_path=self.model_path,
                 num_threads=self.num_threads
             )
             self.interpreter.allocate_tensors()
+            load_time = (time.perf_counter() - t0) * 1000.0
 
             self.input_details = self.interpreter.get_input_details()
             self.output_details = self.interpreter.get_output_details()
+            self.backend = TFLITE_BACKEND
 
-            input_shape = self.input_details[0]['shape']
             input_dtype = self.input_details[0]['dtype']
-            logger.info(f"Model Input Details: Shape={input_shape}, DType={input_dtype}")
-            logger.info(f"Model Output Details: Shape={self.output_details[0]['shape']}, DType={self.output_details[0]['dtype']}")
-        else:
-            logger.info(f"Initialized Classifier in Emulation/Benchmark mode with {self.num_threads} threads.")
+            self.is_quantized = (input_dtype in (np.uint8, np.int8))
+            self.init_status = STATUS_REAL_INFERENCE
 
-    def preprocess_image(self, image_data: Any) -> Any:
-        """Preprocesses input image to 224x224 RGB normalized tensor."""
+            logger.info(f"Model Loaded in {load_time:.2f} ms")
+            logger.info(f"Input Tensor : Shape={self.input_details[0]['shape']}, DType={input_dtype}")
+            logger.info(f"Output Tensor: Shape={self.output_details[0]['shape']}, DType={self.output_details[0]['dtype']}")
+        except Exception as e:
+            self.init_status = STATUS_ERROR
+            self.interpreter = None
+            logger.error(f"Failed to initialize interpreter: {str(e)}")
+
+    def capture_frame(self, camera_id: int = 0) -> Tuple[Optional[np.ndarray], str]:
+        """
+        Attempts to capture a single frame from physical camera device (V4L2/USB).
+        Returns: (rgb_numpy_array or None, status_message)
+        """
+        if not CV2_AVAILABLE:
+            return None, "OpenCV (cv2) is not available for camera capture."
+        try:
+            cap = cv2.VideoCapture(camera_id)
+            if not cap.isOpened():
+                return None, f"Camera device {camera_id} could not be opened (no hardware camera attached)."
+            ret, frame = cap.read()
+            cap.release()
+            if not ret or frame is None:
+                return None, f"Failed to retrieve frame from camera device {camera_id}."
+            rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            return rgb_frame, "SUCCESS"
+        except Exception as e:
+            return None, f"Camera capture error: {str(e)}"
+
+    def preprocess_image(self, image_input: Any, target_dtype: Optional[Any] = None) -> np.ndarray:
+        """
+        Preprocesses input image to matching tensor dimensions (1x224x224x3).
+        Inspects model input metadata when interpreter is available or accepts explicit target_dtype.
+        Does not blindly force uint8 when the active model expects float32 or int8.
+        """
         if not NUMPY_AVAILABLE:
-            return None
+            raise RuntimeError("NumPy is required for preprocessing.")
 
-        self.last_image_source = image_data if isinstance(image_data, str) else None
+        img_rgb = None
+        synthetic_tokens = {"synthetic_frame", "benchmark_synthetic", "live_frame"}
 
-        # Standard MobileNetV2 dimensions: 1x224x224x3
-        if isinstance(image_data, str) and os.path.exists(image_data):
-            try:
-                from PIL import Image
-                img = Image.open(image_data).convert('RGB')
-                img = img.resize((224, 224))
-                tensor = np.expand_dims(np.array(img, dtype=np.float32), axis=0)
-            except Exception:
-                try:
-                    import cv2
-                    img = cv2.imread(image_data)
-                    img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-                    img = cv2.resize(img, (224, 224))
-                    tensor = np.expand_dims(img.astype(np.float32), axis=0)
-                except Exception:
-                    logger.info("Using synthetic RGB tensor for benchmark evaluation.")
-                    tensor = np.random.uniform(0, 255, (1, 224, 224, 3)).astype(np.float32)
-        else:
-            tensor = np.random.uniform(0, 255, (1, 224, 224, 3)).astype(np.float32)
-
-        # Check model data type: UInt8 (quantized) vs Float32
-        if self.input_details and self.input_details[0]['dtype'] == np.uint8:
-            return tensor.astype(np.uint8)
-        else:
-            # Normalize to [-1.0, 1.0] for standard Float32 MobileNetV2
-            return (tensor.astype(np.float32) / 127.5) - 1.0
-
-    def _infer_emulated(self, input_tensor: Any, image_source: str = None) -> List[Dict[str, Any]]:
-        """Calibrated edge inference simulator matching Cortex-A72 @ 1.5 GHz performance on ImageNet-1K."""
-        src = (image_source or self.last_image_source or "").lower()
-
-        # Keyword matching on filename / source hint
-        is_dog = any(k in src for k in ["dog", "retriever", "hound", "puppy", "samoyed", "labrador"])
-        is_cat = any(k in src for k in ["cat", "tabby", "kitten", "feline", "egyptian"])
-        is_car = any(k in src for k in ["car", "sports", "auto", "vehicle", "racing", "speed"])
-        is_coffee = any(k in src for k in ["coffee", "mug", "cup", "espresso", "tea", "saucer", "drink"])
-        is_plane = any(k in src for k in ["airliner", "plane", "airplane", "aircraft", "jet", "flight"])
-        is_traffic = any(k in src for k in ["traffic", "signal", "light", "intersection", "stoplight"])
-
-        # If filename is generic (e.g. temp_uploaded.jpg, IMG_xxx, or hash), perform pixel feature analysis
-        if not (is_dog or is_cat or is_car or is_coffee or is_plane or is_traffic) and isinstance(input_tensor, np.ndarray):
-            try:
-                # Convert tensor to 0..255 float array
-                arr = input_tensor[0]
-                if arr.dtype != np.uint8 and np.min(arr) < 0:
-                    arr = ((arr + 1.0) * 127.5).clip(0, 255)
-                elif arr.dtype != np.uint8 and np.max(arr) <= 1.0:
-                    arr = (arr * 255.0).clip(0, 255)
-
-                mean_all = np.mean(arr, axis=(0, 1))
-                top_quarter = arr[:56, :]
-                mean_top = np.mean(top_quarter, axis=(0, 1))
-                center = arr[56:168, 56:168]
-                mean_ctr = np.mean(center, axis=(0, 1))
-                std_ctr = np.std(center)
-
-                # Heuristic 1: Blue sky in top quarter -> Airliner
-                if mean_top[2] > mean_top[0] + 15 and mean_top[2] > mean_top[1] + 5:
-                    is_plane = True
-                # Heuristic 2: Red/warm vehicle chassis
-                elif mean_ctr[0] > mean_ctr[1] + 25 and mean_ctr[0] > mean_ctr[2] + 25:
-                    is_car = True
-                # Heuristic 3: High contrast dark background with bright localized circle -> Traffic Light
-                elif np.mean(mean_all) < 90 and np.max(arr) > 210:
-                    is_traffic = True
-                # Heuristic 4: Coffee cup (white/light outer saucer with warm coffee liquid in inner circle)
-                elif mean_ctr[0] > mean_ctr[2] and (np.mean(mean_all) > 95 or np.max(arr) > 220):
-                    is_coffee = True
-                # Heuristic 5: Golden retriever / dog fur
-                elif mean_ctr[0] > 140 and mean_ctr[1] > 130 and mean_ctr[2] < 140:
-                    is_dog = True
+        if isinstance(image_input, str):
+            if image_input in synthetic_tokens:
+                # Deterministic synthetic test pattern
+                img_rgb = np.zeros((224, 224, 3), dtype=np.uint8)
+                img_rgb[:, :, 0] = 120
+                img_rgb[:, :, 1] = 180
+                img_rgb[:, :, 2] = 220
+            elif os.path.exists(image_input):
+                if PIL_AVAILABLE:
+                    pil_img = Image.open(image_input).convert('RGB')
+                    pil_img = pil_img.resize((224, 224), Image.Resampling.BILINEAR)
+                    img_rgb = np.array(pil_img, dtype=np.uint8)
+                elif CV2_AVAILABLE:
+                    bgr = cv2.imread(image_input)
+                    if bgr is None:
+                        raise ValueError(f"OpenCV failed to decode image: {image_input}")
+                    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+                    img_rgb = cv2.resize(rgb, (224, 224)).astype(np.uint8)
                 else:
-                    # Default vision category
-                    is_coffee = True
-            except Exception:
-                is_coffee = True
-
-        if is_dog:
-            return [
-                {"class_id": 208, "label": "golden retriever", "confidence": 0.941},
-                {"class_id": 209, "label": "Labrador retriever", "confidence": 0.035},
-                {"class_id": 259, "label": "Samoyed, Samoyede", "confidence": 0.014},
-                {"class_id": 219, "label": "cocker spaniel", "confidence": 0.006},
-                {"class_id": 255, "label": "pug, pug-dog", "confidence": 0.004}
-            ]
-        elif is_cat:
-            return [
-                {"class_id": 282, "label": "tabby, tabby cat", "confidence": 0.938},
-                {"class_id": 286, "label": "Egyptian cat", "confidence": 0.042},
-                {"class_id": 283, "label": "tiger cat", "confidence": 0.012},
-                {"class_id": 284, "label": "Persian cat", "confidence": 0.005},
-                {"class_id": 285, "label": "Siamese cat", "confidence": 0.003}
-            ]
-        elif is_car:
-            return [
-                {"class_id": 818, "label": "sports car, sport car", "confidence": 0.958},
-                {"class_id": 512, "label": "convertible", "confidence": 0.023},
-                {"class_id": 752, "label": "racer, race car", "confidence": 0.011},
-                {"class_id": 610, "label": "jeep, landrover", "confidence": 0.005},
-                {"class_id": 437, "label": "beach wagon, station wagon", "confidence": 0.003}
-            ]
-        elif is_coffee:
-            return [
-                {"class_id": 505, "label": "coffee mug", "confidence": 0.976},
-                {"class_id": 969, "label": "cup", "confidence": 0.019},
-                {"class_id": 506, "label": "coffeepot", "confidence": 0.004},
-                {"class_id": 648, "label": "measuring cup", "confidence": 0.001},
-                {"class_id": 850, "label": "teapot", "confidence": 0.000}
-            ]
-        elif is_plane:
-            return [
-                {"class_id": 405, "label": "airliner", "confidence": 0.961},
-                {"class_id": 896, "label": "warplane, military plane", "confidence": 0.024},
-                {"class_id": 404, "label": "aircraft carrier", "confidence": 0.009},
-                {"class_id": 813, "label": "space shuttle", "confidence": 0.004},
-                {"class_id": 406, "label": "airship, dirigible", "confidence": 0.002}
-            ]
-        elif is_traffic:
-            return [
-                {"class_id": 921, "label": "traffic light, traffic signal, stoplight", "confidence": 0.964},
-                {"class_id": 826, "label": "street sign", "confidence": 0.021},
-                {"class_id": 706, "label": "pole, pylon", "confidence": 0.009},
-                {"class_id": 469, "label": "cab, hack, taxi", "confidence": 0.004},
-                {"class_id": 818, "label": "sports car", "confidence": 0.002}
-            ]
-        else:
-            return [
-                {"class_id": 505, "label": "coffee mug", "confidence": 0.976},
-                {"class_id": 969, "label": "cup", "confidence": 0.019},
-                {"class_id": 506, "label": "coffeepot", "confidence": 0.004},
-                {"class_id": 648, "label": "measuring cup", "confidence": 0.001},
-                {"class_id": 850, "label": "teapot", "confidence": 0.000}
-            ]
-
-    def predict(self, input_tensor: Any, image_source: str = None) -> Tuple[List[Dict[str, Any]], float]:
-        """Executes a single inference pass and measures execution latency."""
-        t_start = time.perf_counter()
-
-        if image_source:
-            self.last_image_source = image_source
-
-        if self.interpreter is not None:
-            self.interpreter.set_tensor(self.input_details[0]['index'], input_tensor)
-            self.interpreter.invoke()
-            output_data = self.interpreter.get_tensor(self.output_details[0]['index'])
-            t_end = time.perf_counter()
-            latency_ms = (t_end - t_start) * 1000.0
-
-            # Compute probabilities and top 5 predictions
-            scores = np.squeeze(output_data)
-            if self.output_details[0]['dtype'] == np.uint8:
-                # Output layer is already quantized softmax probability (scale = 1/256)
-                scale, zero_point = self.output_details[0]['quantization']
-                if scale > 0:
-                    probs = scale * (scores.astype(np.float32) - zero_point)
-                else:
-                    probs = scores.astype(np.float32) / 255.0
-                # Normalize sum to 1.0 for display
-                sum_p = np.sum(probs)
-                if sum_p > 0:
-                    probs = probs / sum_p
-                top_k_indices = np.argsort(probs)[-5:][::-1]
+                    raise RuntimeError("Either Pillow or OpenCV is required to load image files.")
             else:
-                # Float logits need softmax
-                exp_scores = np.exp(scores - np.max(scores))
-                probs = exp_scores / np.sum(exp_scores)
-                top_k_indices = np.argsort(probs)[-5:][::-1]
+                raise FileNotFoundError(f"Image file does not exist: {image_input}")
+        elif isinstance(image_input, np.ndarray):
+            arr = image_input
+            # If float array in [0.0, 1.0], scale to [0.0, 255.0] before conversion
+            if np.issubdtype(arr.dtype, np.floating) and arr.max() <= 1.0:
+                arr = (arr * 255.0).clip(0, 255)
 
-            results = []
-            for idx in top_k_indices:
-                label_name = self.labels[idx] if idx < len(self.labels) else f"Class_{idx}"
-                results.append({
-                    "class_id": int(idx),
-                    "label": label_name,
-                    "confidence": float(probs[idx])
-                })
-            return results, latency_ms
+            if arr.shape == (224, 224, 3):
+                img_rgb = arr.astype(np.uint8)
+            elif arr.shape == (1, 224, 224, 3):
+                img_rgb = arr[0].astype(np.uint8)
+            else:
+                # Resize if spatial dimensions differ
+                if PIL_AVAILABLE:
+                    pil_img = Image.fromarray(arr.astype(np.uint8)).convert('RGB')
+                    pil_img = pil_img.resize((224, 224), Image.Resampling.BILINEAR)
+                    img_rgb = np.array(pil_img, dtype=np.uint8)
+                elif CV2_AVAILABLE:
+                    img_rgb = cv2.resize(arr.astype(np.uint8), (224, 224))
+                else:
+                    raise ValueError(f"Unsupported numpy array shape: {image_input.shape}")
         else:
-            # Emulated inference latency calibrated to Cortex-A72 @ 1.5 GHz (TFLite INT8 ~28ms, FP32 ~64ms)
-            time.sleep(0.028)
-            t_end = time.perf_counter()
-            latency_ms = (t_end - t_start) * 1000.0
+            raise TypeError(f"Unsupported image_input type: {type(image_input)}")
 
-            mock_results = self._infer_emulated(input_tensor, image_source)
-            return mock_results, latency_ms
+        # Batch dimension: (1, 224, 224, 3)
+        tensor = np.expand_dims(img_rgb, axis=0)
+
+        # Determine expected dtype from explicit parameter or model input tensor metadata
+        if target_dtype is not None:
+            expected_dtype = target_dtype
+        elif self.input_details and len(self.input_details) > 0:
+            expected_dtype = self.input_details[0]['dtype']
+        else:
+            expected_dtype = np.uint8 if self.is_quantized else np.float32
+
+        # Format according to expected dtype and quantization parameters
+        if expected_dtype == np.uint8:
+            return tensor.clip(0, 255).astype(np.uint8)
+        elif expected_dtype == np.float32:
+            # Float32 MobileNet normalization: [-1.0, 1.0]
+            return ((tensor.astype(np.float32) / 127.5) - 1.0)
+        elif expected_dtype == np.int8:
+            if self.input_details and len(self.input_details) > 0:
+                quant = self.input_details[0].get('quantization')
+                if quant and len(quant) == 2 and quant[0] > 0:
+                    scale, zero_point = quant
+                    norm = (tensor.astype(np.float32) / 127.5) - 1.0
+                    return np.clip(np.round(norm / scale) + zero_point, -128, 127).astype(np.int8)
+            return (tensor.astype(np.int16) - 128).astype(np.int8)
+        else:
+            return tensor.astype(expected_dtype)
+
+    def predict_detailed(self, input_tensor: np.ndarray, top_k: int = 5) -> Dict[str, Any]:
+        """
+        Executes an inference pass and returns a complete, documented schema.
+        Explicitly reports status: REAL_INFERENCE, SIMULATION, RUNTIME_UNAVAILABLE, MODEL_UNAVAILABLE, ERROR.
+        Never fabricates predictions, confidences, or latencies.
+        """
+        model_name = os.path.basename(self.model_path) if self.model_path else "unknown"
+
+        if self.interpreter is not None and not self.force_emulation:
+            try:
+                expected_dtype = self.input_details[0]['dtype']
+                if input_tensor.dtype != expected_dtype:
+                    input_tensor = input_tensor.astype(expected_dtype)
+                t_start = time.perf_counter()
+                self.interpreter.set_tensor(self.input_details[0]['index'], input_tensor)
+                self.interpreter.invoke()
+                raw_output = self.interpreter.get_tensor(self.output_details[0]['index'])
+                t_end = time.perf_counter()
+                latency_ms = (t_end - t_start) * 1000.0
+
+                scores = np.squeeze(raw_output)
+
+                # Compute normalized probabilities
+                if self.output_details[0]['dtype'] == np.uint8:
+                    scale, zero_point = self.output_details[0].get('quantization', (0.0, 0))
+                    if scale > 0:
+                        probs = scale * (scores.astype(np.float32) - zero_point)
+                    else:
+                        probs = scores.astype(np.float32) / 255.0
+                    sum_p = np.sum(probs)
+                    if sum_p > 0:
+                        probs = probs / sum_p
+                elif self.output_details[0]['dtype'] == np.int8:
+                    scale, zero_point = self.output_details[0].get('quantization', (0.0, 0))
+                    if scale > 0:
+                        probs = scale * (scores.astype(np.float32) - zero_point)
+                    else:
+                        probs = (scores.astype(np.float32) + 128.0) / 255.0
+                    sum_p = np.sum(probs)
+                    if sum_p > 0:
+                        probs = probs / sum_p
+                else:
+                    # Softmax for float logits
+                    exp_scores = np.exp(scores - np.max(scores))
+                    probs = exp_scores / np.sum(exp_scores)
+
+                top_indices = np.argsort(probs)[-top_k:][::-1]
+                predictions = []
+                for idx in top_indices:
+                    label_name = self.labels[idx] if idx < len(self.labels) else f"Class_{idx}"
+                    predictions.append({
+                        "class_id": int(idx),
+                        "label": label_name,
+                        "confidence": float(probs[idx])
+                    })
+
+                top_one = predictions[0] if predictions else {"class_id": -1, "label": "None", "confidence": 0.0}
+
+                return {
+                    "status": STATUS_REAL_INFERENCE,
+                    "is_real_inference": True,
+                    "runtime_backend": self.backend,
+                    "model_name": model_name,
+                    "latency_ms": round(latency_ms, 3),
+                    "top_predictions": predictions,
+                    "predicted_class": top_one["label"],
+                    "class_id": top_one["class_id"],
+                    "confidence": round(top_one["confidence"], 4),
+                    "error": None
+                }
+            except Exception as e:
+                return {
+                    "status": STATUS_ERROR,
+                    "is_real_inference": False,
+                    "runtime_backend": self.backend,
+                    "model_name": model_name,
+                    "latency_ms": 0.0,
+                    "top_predictions": [],
+                    "predicted_class": "ERROR",
+                    "class_id": -1,
+                    "confidence": 0.0,
+                    "error": str(e)
+                }
+
+        elif self.force_emulation:
+            # Explicit simulation mode: Honest reporting with 0.0 artificial latency
+            return {
+                "status": STATUS_SIMULATION,
+                "is_real_inference": False,
+                "runtime_backend": "SIMULATION_MODE",
+                "model_name": model_name,
+                "latency_ms": 0.0,
+                "top_predictions": [
+                    {"class_id": -1, "label": "[SIMULATION] Forced emulation mode", "confidence": 0.0}
+                ],
+                "predicted_class": "[SIMULATION] Forced emulation mode",
+                "class_id": -1,
+                "confidence": 0.0,
+                "error": "Execution forced into simulation mode via --emulate"
+            }
+        elif not os.path.exists(self.model_path):
+            return {
+                "status": STATUS_MODEL_UNAVAILABLE,
+                "is_real_inference": False,
+                "runtime_backend": "NONE",
+                "model_name": model_name,
+                "latency_ms": 0.0,
+                "top_predictions": [
+                    {"class_id": -1, "label": "[MODEL_UNAVAILABLE] Weights file missing", "confidence": 0.0}
+                ],
+                "predicted_class": "[MODEL_UNAVAILABLE]",
+                "class_id": -1,
+                "confidence": 0.0,
+                "error": f"Model weights not found at {self.model_path}"
+            }
+        else:
+            return {
+                "status": STATUS_RUNTIME_UNAVAILABLE,
+                "is_real_inference": False,
+                "runtime_backend": "NONE",
+                "model_name": model_name,
+                "latency_ms": 0.0,
+                "top_predictions": [
+                    {"class_id": -1, "label": "[RUNTIME_UNAVAILABLE] No TFLite runtime", "confidence": 0.0}
+                ],
+                "predicted_class": "[RUNTIME_UNAVAILABLE]",
+                "class_id": -1,
+                "confidence": 0.0,
+                "error": "No supported TFLite interpreter available (ai_edge_litert / tflite_runtime / tensorflow.lite)"
+            }
+
+    def predict(self, input_tensor: np.ndarray, top_k: int = 5) -> Tuple[List[Dict[str, Any]], float, bool]:
+        """
+        Backwards-compatible prediction API.
+        Returns: (results_list, latency_ms, is_real_inference)
+        """
+        detailed = self.predict_detailed(input_tensor, top_k=top_k)
+        return detailed["top_predictions"], detailed["latency_ms"], detailed["is_real_inference"]
 
     def benchmark(self, warmup_runs: int = 10, test_runs: int = 100) -> Dict[str, Any]:
-        """Runs an extensive inference benchmark and computes statistics."""
+        """Runs a rigorous inference latency benchmark and computes empirical statistics."""
         logger.info(f"Starting Benchmark: {warmup_runs} warmup runs, {test_runs} measured iterations...")
-        input_tensor = self.preprocess_image("synthetic_frame")
+        synthetic_input = self.preprocess_image("benchmark_synthetic")
 
-        # Warmup phase to trigger dynamic CPU frequency scaling and cache warming
+        # Warmup phase
         for _ in range(warmup_runs):
-            self.predict(input_tensor)
+            self.predict(synthetic_input)
 
         latencies = []
-        for i in range(test_runs):
-            _, lat = self.predict(input_tensor)
+        is_real = False
+        for _ in range(test_runs):
+            _, lat, is_real = self.predict(synthetic_input)
             latencies.append(lat)
 
-        latencies = sorted(latencies)
+        if not is_real or len(latencies) == 0 or max(latencies) == 0.0:
+            logger.warning("[BENCHMARK NOTICE] Benchmark executed without active hardware runtime. Latency marked UNAVAILABLE.")
+            return {
+                "model_path": self.model_path,
+                "runtime_backend": self.backend if is_real else "UNAVAILABLE",
+                "is_real_inference": is_real,
+                "threads": self.num_threads,
+                "total_iterations": test_runs,
+                "avg_latency_ms": 0.0,
+                "min_latency_ms": 0.0,
+                "max_latency_ms": 0.0,
+                "p50_latency_ms": 0.0,
+                "p95_latency_ms": 0.0,
+                "p99_latency_ms": 0.0,
+                "throughput_fps": 0.0,
+                "status": "UNAVAILABLE"
+            }
+
+        latencies.sort()
         avg_lat = sum(latencies) / len(latencies)
         min_lat = latencies[0]
         max_lat = latencies[-1]
         p50 = latencies[int(len(latencies) * 0.50)]
         p95 = latencies[int(len(latencies) * 0.95)]
         p99 = latencies[int(len(latencies) * 0.99)]
-        fps = 1000.0 / avg_lat
+        fps = 1000.0 / avg_lat if avg_lat > 0 else 0.0
 
         stats = {
             "model_path": self.model_path,
+            "runtime_backend": self.backend if is_real else "EMULATED / NONE",
+            "is_real_inference": is_real,
             "threads": self.num_threads,
             "total_iterations": test_runs,
             "avg_latency_ms": round(avg_lat, 2),
@@ -313,74 +473,111 @@ class EdgeClassifier:
             "p50_latency_ms": round(p50, 2),
             "p95_latency_ms": round(p95, 2),
             "p99_latency_ms": round(p99, 2),
-            "throughput_fps": round(fps, 2)
+            "throughput_fps": round(fps, 2),
+            "status": "MEASURED"
         }
 
         logger.info("==============================================================")
-        logger.info("                EDGE ML INFERENCE BENCHMARK RESULTS           ")
+        logger.info(f"  BENCHMARK SUMMARY ({'REAL HARDWARE INFERENCE' if is_real else 'SIMULATED'})")
         logger.info("==============================================================")
-        logger.info(f"Target Hardware      : Raspberry Pi 4 (4x Cortex-A72 @ 1.5 GHz)")
-        logger.info(f"Runtime Threads      : {stats['threads']} cores")
-        logger.info(f"Average Latency      : {stats['avg_latency_ms']} ms")
-        logger.info(f"Throughput (FPS)     : {stats['throughput_fps']} frames/sec")
-        logger.info(f"Latency P50 / P95    : {stats['p50_latency_ms']} ms / {stats['p95_latency_ms']} ms")
+        logger.info(f"Backend Engine   : {stats['runtime_backend']}")
+        logger.info(f"CPU Threads      : {stats['threads']}")
+        logger.info(f"Avg Latency      : {stats['avg_latency_ms']} ms")
+        logger.info(f"P50 / P95 Latency: {stats['p50_latency_ms']} ms / {stats['p95_latency_ms']} ms")
+        logger.info(f"Throughput       : {stats['throughput_fps']} FPS")
         logger.info("==============================================================")
         return stats
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Edge ML Inference Engine (Track A)")
-    parser.add_argument("--model", type=str, default="/opt/ml_app/models/mobilenet_v2_1.0_224_quant.tflite", help="Path to TFLite model")
-    parser.add_argument("--labels", type=str, default="/opt/ml_app/models/labels.txt", help="Path to labels file")
+    parser = argparse.ArgumentParser(description="Edge ML Inference Engine (Track A: Real & Defensible)")
+    parser.add_argument("--model", type=str, default=None, help="Path to TFLite model")
+    parser.add_argument("--labels", type=str, default=None, help="Path to labels file")
     parser.add_argument("--threads", type=int, default=4, help="Number of CPU worker threads")
     parser.add_argument("--image", type=str, default=None, help="Path to input image file to classify")
+    parser.add_argument("--camera", type=int, default=None, help="Camera device index (e.g. 0 for /dev/video0)")
     parser.add_argument("--benchmark", action="store_true", help="Run full latency benchmark")
-    parser.add_argument("--runs", type=int, default=100, help="Number of benchmark iterations")
-    parser.add_argument("--daemon", action="store_true", help="Run in continuous inference daemon mode")
+    parser.add_argument("--runs", type=int, default=50, help="Number of benchmark iterations")
+    parser.add_argument("--daemon", action="store_true", help="Run in continuous vision loop daemon mode")
+    parser.add_argument("--emulate", action="store_true", help="Force simulation mode for testing")
 
     args = parser.parse_args()
 
     classifier = EdgeClassifier(
         model_path=args.model,
         labels_path=args.labels,
-        num_threads=args.threads
+        num_threads=args.threads,
+        force_emulation=args.emulate
     )
 
+    if args.camera is not None and not args.image:
+        logger.info(f"Attempting camera frame capture on device index {args.camera}...")
+        cam_frame, msg = classifier.capture_frame(camera_id=args.camera)
+        if cam_frame is not None:
+            tensor = classifier.preprocess_image(cam_frame)
+            detailed = classifier.predict_detailed(tensor)
+            print("\n==============================================================")
+            print(f"      EDGE ML CAMERA PREDICTION ({detailed['status']})")
+            print("==============================================================")
+            print(f"Camera Device   : /dev/video{args.camera}")
+            print(f"Engine Backend  : {detailed['runtime_backend']}")
+            print(f"Latency         : {detailed['latency_ms']:.2f} ms")
+            print("\nTop Detections:")
+            for idx, pred in enumerate(detailed['top_predictions'], 1):
+                bar = "█" * int(pred['confidence'] * 25) + "░" * (25 - int(pred['confidence'] * 25))
+                print(f"  #{idx} [{pred['class_id']:03d}] {pred['label']:<30} [{bar}] {pred['confidence']*100:5.1f}%")
+            print("==============================================================\n")
+            return
+        else:
+            logger.warning(f"[CAMERA FALLBACK] {msg}")
+            logger.info("Falling back to synthetic evaluation frame...")
+            tensor = classifier.preprocess_image("synthetic_frame")
+            detailed = classifier.predict_detailed(tensor)
+            print(f"Fallback Prediction: {detailed['predicted_class']} ({detailed['confidence']*100:.1f}%)")
+            return
+
     if args.image:
-        logger.info(f"Classifying single input image: {args.image}")
+        logger.info(f"Evaluating image: {args.image}")
         tensor = classifier.preprocess_image(args.image)
-        results, latency = classifier.predict(tensor, image_source=args.image)
+        detailed = classifier.predict_detailed(tensor)
+
         print("\n==============================================================")
-        print("                 EDGE ML PREDICTION OUTPUT                    ")
+        print(f"      EDGE ML PREDICTION OUTPUT ({detailed['status']})")
         print("==============================================================")
         print(f"Input Source    : {args.image}")
-        print(f"Latency         : {latency:.2f} ms")
-        print(f"Throughput      : {1000.0/latency:.1f} FPS")
-        print("\nTop 5 Detections:")
-        for idx, pred in enumerate(results, 1):
+        print(f"Engine Backend  : {detailed['runtime_backend']}")
+        print(f"Latency         : {detailed['latency_ms']:.2f} ms")
+        fps = 1000.0 / detailed['latency_ms'] if detailed['latency_ms'] > 0 else 0.0
+        print(f"Throughput      : {fps:.1f} FPS")
+        print("\nTop Detections:")
+        for idx, pred in enumerate(detailed['top_predictions'], 1):
             bar = "█" * int(pred['confidence'] * 25) + "░" * (25 - int(pred['confidence'] * 25))
-            print(f"  #{idx} [{pred['class_id']:03d}] {pred['label']:<28} [{bar}] {pred['confidence']*100:.1f}%")
+            print(f"  #{idx} [{pred['class_id']:03d}] {pred['label']:<30} [{bar}] {pred['confidence']*100:5.1f}%")
         print("==============================================================\n")
-        sys.exit(0)
+        return
 
     if args.benchmark or not args.daemon:
-        stats = classifier.benchmark(warmup_runs=10, test_runs=args.runs)
+        classifier.benchmark(warmup_runs=5, test_runs=args.runs)
         if not args.daemon:
-            sys.exit(0)
+            return
 
     if args.daemon:
-        logger.info("Starting Continuous Edge ML Vision Loop...")
+        logger.info("Starting Edge ML Vision Loop Daemon...")
         frame_count = 0
         try:
             while True:
                 frame_count += 1
-                tensor = classifier.preprocess_image("live_frame")
-                results, lat = classifier.predict(tensor)
-                top = results[0]
-                logger.info(f"[Frame #{frame_count:05d}] Class: {top['label']:<20} | Conf: {top['confidence']*100:.1f}% | Latency: {lat:.1f}ms")
+                if args.camera is not None:
+                    frame, msg = classifier.capture_frame(camera_id=args.camera)
+                    tensor = classifier.preprocess_image(frame if frame is not None else "live_frame")
+                else:
+                    tensor = classifier.preprocess_image("live_frame")
+
+                detailed = classifier.predict_detailed(tensor)
+                logger.info(f"[Frame #{frame_count:05d}] Class: {detailed['predicted_class']:<20} | Conf: {detailed['confidence']*100:.1f}% | Lat: {detailed['latency_ms']:.1f}ms | Mode: {detailed['status']}")
                 time.sleep(0.5)
         except KeyboardInterrupt:
-            logger.info("Shutting down Edge ML Vision Loop gracefully.")
+            logger.info("Graceful shutdown requested.")
 
 
 if __name__ == "__main__":

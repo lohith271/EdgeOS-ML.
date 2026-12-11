@@ -1,0 +1,179 @@
+Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 GNU/Linux
+PRETTY_NAME="Ubuntu 24.04.4 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+VERSION="24.04.4 LTS (Noble Numbat)"
+VERSION_CODENAME=noble
+ID=ubuntu
+ID_LIKE=debian
+HOME_URL="https://www.ubuntu.com/"
+SUPPORT_URL="https://help.ubuntu.com/"
+BUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"
+PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
+UBUNTU_CODENAME=noble
+LOGO=ubuntu-logo
+               total        used        free      shared  buff/cache   available
+Mem:           3.7Gi       368Mi       1.7Gi       3.4Mi       1.7Gi       3.3Gi
+Swap:          1.0Gi          0B       1.0Gi
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sdd       1007G   23G  934G   3% /
+Logical CPUs 12
+/usr/bin/git
+/usr/bin/gcc
+/usr/bin/g++
+/usr/bin/make
+/usr/bin/python3
+/usr/bin/qemu-system-aarch64
+/usr/bin/qemu-img
+/usr/bin/cloud-localds
+/usr/bin/dtc
+/usr/sbin/mkfs.ext4
+QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)
+Copyright (c) 2003-2023 Fabrice Bellard and the QEMU Project developers
+PASS QEMU host tools
+PASS Shell script syntax
+test_board_scripts_and_firmware_config (test_config.TestSystemConfigurations.test_board_scripts_and_firmware_config)
+Verify referenced board scripts and firmware configs exist and are non-empty. ... ok
+test_buildroot_defconfig_symbols (test_config.TestSystemConfigurations.test_buildroot_defconfig_symbols)
+Verify rpi4_ml_distro_defconfig includes all required userspace packages. ... ok
+test_firewall_hardening_configuration (test_config.TestSystemConfigurations.test_firewall_hardening_configuration)
+Verify firewall configuration enforces safe management subnet and RFC1918 safe fallback. ... ok
+test_fstab_mount_options (test_config.TestSystemConfigurations.test_fstab_mount_options)
+Verify rootfs is configured as read-only and ephemeral directories use tmpfs. ... ok
+test_kernel_defconfig_tuning (test_config.TestSystemConfigurations.test_kernel_defconfig_tuning)
+Verify rpi4_ml_kernel_defconfig applies ML memory tuning and security hardening. ... ok
+2026-11-21 03:48:59 [INFO] Loaded 1001 class labels from /mnt/c/Users/sailo/OS/models/labels.txt
+2026-11-21 03:48:59 [INFO] Loading TFLite model from: /mnt/c/Users/sailo/OS/models/mobilenet.tflite via backend: ai_edge_litert
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+2026-11-21 03:48:59 [INFO] Model Loaded in 80.90 ms
+2026-11-21 03:48:59 [INFO] Input Tensor : Shape=[  1 224 224   3], DType=<class 'numpy.uint8'>
+2026-11-21 03:48:59 [INFO] Output Tensor: Shape=[   1 1001], DType=<class 'numpy.uint8'>
+test_benchmark_statistics (test_inference_engine.TestInferenceEngine.test_benchmark_statistics)
+Benchmark routine must return valid distribution metrics on real runtime. ... 2026-11-21 03:48:59 [INFO] Starting Benchmark: 2 warmup runs, 5 measured iterations...
+2026-11-21 03:48:59 [INFO] ==============================================================
+2026-11-21 03:48:59 [INFO]   BENCHMARK SUMMARY (REAL HARDWARE INFERENCE)
+2026-11-21 03:48:59 [INFO] ==============================================================
+2026-11-21 03:48:59 [INFO] Backend Engine   : ai_edge_litert
+2026-11-21 03:48:59 [INFO] CPU Threads      : 2
+2026-11-21 03:48:59 [INFO] Avg Latency      : 6.1 ms
+2026-11-21 03:48:59 [INFO] P50 / P95 Latency: 6.14 ms / 6.29 ms
+2026-11-21 03:48:59 [INFO] Throughput       : 164.02 FPS
+2026-11-21 03:48:59 [INFO] ==============================================================
+ok
+test_camera_graceful_fallback (test_inference_engine.TestInferenceEngine.test_camera_graceful_fallback)
+Camera capture must not crash when no physical camera hardware is connected. ... ok
+test_classifier_initialization (test_inference_engine.TestInferenceEngine.test_classifier_initialization)
+Classifier must initialize interpreter and load labels when runtime is present. ... ok
+test_corrupt_model_error_handling (test_inference_engine.TestInferenceEngine.test_corrupt_model_error_handling)
+Corrupt or truncated model file (< 1MB) must produce clean ERROR status. ... 2026-11-21 03:48:59 [INFO] Loaded 1001 class labels from /mnt/c/Users/sailo/OS/models/labels.txt
+2026-11-21 03:48:59 [ERROR] [MODEL CORRUPT] Model size unexpectedly small: 21686 bytes
+ok
+test_dog_image_accuracy (test_inference_engine.TestInferenceEngine.test_dog_image_accuracy)
+Test image dog.jpg must classify as Samoyed with high confidence on real runtime. ... ok
+test_missing_model_error_handling (test_inference_engine.TestInferenceEngine.test_missing_model_error_handling)
+Missing model file must produce clean MODEL_UNAVAILABLE status without crashing. ... 2026-11-21 03:48:59 [INFO] Loaded 1001 class labels from /mnt/c/Users/sailo/OS/models/labels.txt
+2026-11-21 03:48:59 [ERROR] [MODEL MISSING] Model file not found at: /mnt/c/Users/sailo/OS/models/non_existent_model_xyz.tflite
+ok
+test_predict_detailed_schema (test_inference_engine.TestInferenceEngine.test_predict_detailed_schema)
+predict_detailed must return full documented schema with explicit status. ... ok
+test_simulation_honesty (test_inference_engine.TestInferenceEngine.test_simulation_honesty)
+When forced into emulation, system must not fabricate fake latency or predictions. ... 2026-11-21 03:48:59 [INFO] Loaded 1001 class labels from /mnt/c/Users/sailo/OS/models/labels.txt
+2026-11-21 03:48:59 [WARNING] [MODE: EXPLICIT EMULATION] Skipping hardware runtime initialization.
+ok
+test_single_prediction_structure (test_inference_engine.TestInferenceEngine.test_single_prediction_structure)
+Predict returns top 5 detections with class_id, label, confidence, and latency. ... ok
+test_labels_file_exists_and_complete (test_model_paths.TestModelPaths.test_labels_file_exists_and_complete)
+Labels file must contain 1001 ImageNet categories. ... ok
+test_model_file_exists (test_model_paths.TestModelPaths.test_model_file_exists)
+Model file must exist and be greater than 3 MB. ... ok
+test_path_resolver (test_model_paths.TestModelPaths.test_path_resolver)
+resolve_default_path should correctly locate mobilenet.tflite in repository. ... ok
+test_rootfs_overlay_sync (test_model_paths.TestModelPaths.test_rootfs_overlay_sync)
+Verify models and application are mirrored in rootfs_overlay for Buildroot packaging. ... ok
+2026-11-21 03:48:59 [INFO] Loaded 1001 class labels from /mnt/c/Users/sailo/OS/models/labels.txt
+2026-11-21 03:48:59 [INFO] Loading TFLite model from: /mnt/c/Users/sailo/OS/models/mobilenet.tflite via backend: ai_edge_litert
+2026-11-21 03:48:59 [INFO] Model Loaded in 6.85 ms
+2026-11-21 03:48:59 [INFO] Input Tensor : Shape=[  1 224 224   3], DType=<class 'numpy.uint8'>
+2026-11-21 03:48:59 [INFO] Output Tensor: Shape=[   1 1001], DType=<class 'numpy.uint8'>
+test_float_image_array_scaling (test_preprocessing.TestPreprocessing.test_float_image_array_scaling)
+Verify float input arrays in [0.0, 1.0] are scaled rather than truncated to zero. ... ok
+test_missing_image_raises_error (test_preprocessing.TestPreprocessing.test_missing_image_raises_error)
+Verify non-existent image file raises FileNotFoundError instead of silent fallback. ... ok
+test_numpy_array_input (test_preprocessing.TestPreprocessing.test_numpy_array_input)
+Verify direct numpy array input is correctly shaped. ... ok
+test_preprocessing_target_dtype_override (test_preprocessing.TestPreprocessing.test_preprocessing_target_dtype_override)
+Verify preprocessing adapts correctly to float32, int8, and uint8 without blind forcing. ... ok
+test_real_image_preprocessing (test_preprocessing.TestPreprocessing.test_real_image_preprocessing)
+Verify existing test image loads and converts accurately to matching dtype. ... ok
+test_synthetic_input_shape (test_preprocessing.TestPreprocessing.test_synthetic_input_shape)
+Verify synthetic input produces (1, 224, 224, 3) tensor. ... ok
+test_tensor_dtype_matches_model (test_preprocessing.TestPreprocessing.test_tensor_dtype_matches_model)
+Preprocessing must inspect model input metadata and produce matching tensor dtype. ... ok
+test_image_reduction_at_target (test_qemu_measurements.QemuMeasurements.test_image_reduction_at_target) ... ok
+test_reject_unmeasured_sizes (test_qemu_measurements.QemuMeasurements.test_reject_unmeasured_sizes) ... ok
+test_serial_records_require_output_line (test_qemu_measurements.QemuMeasurements.test_serial_records_require_output_line) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 0.449s
+
+OK
+PASS Host unit tests
+make: Entering directory '/home/sailo/buildroot'
+  GEN     /home/sailo/edgeos-qemu/custom/Makefile
+#
+# configuration written to /home/sailo/edgeos-qemu/custom/.config
+#
+make: Leaving directory '/home/sailo/buildroot'
+PASS Buildroot 2024.02 resolves the QEMU defconfig
+PASS ARM64 kernel, ext4 image, effective config and package manifest
+PASS custom boot, serial shell and clean shutdown (5.390 s to login)
+airliner.jpg        airliner               79.84% 650.9 ms
+cat.jpg             Egyptian cat           56.45% 588.6 ms
+coffee_mug.jpg      coffee mug             98.02% 526.5 ms
+dog.jpg             Samoyed, Samoyede      95.28% 586.3 ms
+sports_car.jpg      sports car, sport car  69.69% 595.9 ms
+traffic_light.jpg   traffic light, traffic signal, stoplight 100.00% 512.5 ms
+Mean 557.9 ms, P95 647.4 ms, 1.79 FPS
+PASS custom real sample inference and benchmark. Evidence /mnt/c/Users/sailo/OS/evidence/qemu/custom-serial.txt
+PASS Custom boot and shell, real inference and startup service, mounts, firewall and hardening
+PASS custom-run1 boot, serial shell and clean shutdown (4.701 s to login)
+airliner.jpg        airliner               79.84% 644.4 ms
+cat.jpg             Egyptian cat           56.45% 571.5 ms
+coffee_mug.jpg      coffee mug             98.02% 536.1 ms
+dog.jpg             Samoyed, Samoyede      95.28% 501.1 ms
+sports_car.jpg      sports car, sport car  69.69% 495.8 ms
+traffic_light.jpg   traffic light, traffic signal, stoplight 100.00% 499.3 ms
+Mean 542.4 ms, P95 614.8 ms, 1.84 FPS
+PASS custom-run1 real sample inference and benchmark. Evidence /mnt/c/Users/sailo/OS/evidence/qemu/custom-run1-serial.txt
+PASS custom-run2 boot, serial shell and clean shutdown (6.176 s to login)
+PASS custom-run3 boot, serial shell and clean shutdown (4.284 s to login)
+PASS baseline-run1 boot, serial shell and clean shutdown (61.271 s to login)
+Mean 508.4 ms, P95 533.7 ms, 1.97 FPS
+PASS baseline-run1 real sample inference and benchmark. Evidence /mnt/c/Users/sailo/OS/evidence/qemu/baseline-run1-serial.txt
+PASS baseline-run2 boot, serial shell and clean shutdown (57.763 s to login)
+PASS baseline-run3 boot, serial shell and clean shutdown (76.803 s to login)
+# Measured QEMU comparison
+
+| Metric | EdgeOS-ML | Stock Debian 12 ARM64 |
+| --- | ---: | ---: |
+| Kernel artifact (MiB) | 8.10 | 26.04 |
+| Root disk artifact (MiB) | 128.00 | 3,072.00 |
+| Guest root filesystem capacity (MiB) | 114.46 | 2824.17 |
+| Guest root filesystem used (MiB) | 101.83 | 736.02 |
+| Factory bootable artifacts (MiB) | 136.10 | 3,072.00 |
+| Artifacts attached or passed at launch (MiB) | 136.10 | 3,239.70 |
+| Median boot to serial login (s) | 4.701 | 61.271 |
+| Idle RAM (MiB) | 124.58 | 144.21 |
+| Base package inventory entries | 7 | 323 |
+| ML wheel packages | 3 | 3 |
+| Model load (ms) | 82.84 | 65.14 |
+| Mean inference (ms) | 542.38 | 508.42 |
+| Median inference (ms) | 534.41 | 505.54 |
+| P95 inference (ms) | 614.84 | 533.67 |
+| Inference throughput (FPS) | 1.84 | 1.97 |
+| Process peak RSS (KiB) | 61116.00 | 70936.00 |
+
+Factory image-size reduction **95.57%** against the 40% target.
+Guest root filesystem used-space reduction **86.16%**.
+
+PASS Debian baseline and measured comparative benchmarks

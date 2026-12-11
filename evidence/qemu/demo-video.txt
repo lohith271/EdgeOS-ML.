@@ -1,0 +1,9 @@
+[x11grab @ 0x55607bc950c0] Stream #0: not enough frames to estimate rate; consider increasing probesize
+[STREAM]
+codec_name=h264
+width=1280
+height=800
+[/STREAM]
+[FORMAT]
+duration=37.750000
+[/FORMAT]

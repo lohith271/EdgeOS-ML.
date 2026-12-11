@@ -1,0 +1,38 @@
+Buildroot source commit 87e979e4572449ecb7d2058b02d642b38cc3b0f8
+>>> python3 3.11.8 Extracting
+>>> python3 3.11.8 Patching
+>>> python3 3.11.8 Updating config.sub and config.guess
+>>> python3 3.11.8 Configuring
+>>> python3 3.11.8 Autoreconfiguring
+>>> python3 3.11.8 Patching libtool
+>>> python3 3.11.8 Building
+>>> python3 3.11.8 Installing to staging directory
+>>> python3 3.11.8 Fixing libtool files
+>>> python3 3.11.8 Installing to target
+>>> linux 6.1.160 Extracting
+>>> linux 6.1.160 Patching
+>>> linux 6.1.160 Updating kernel config with fixups
+>>> linux 6.1.160 Configuring
+>>> linux 6.1.160 Building
+>>> linux 6.1.160 Installing to target
+>>> linux 6.1.160 Installing to images directory
+>>> edgeos-ml-wheels 2.14.0 Extracting
+>>> edgeos-ml-wheels 2.14.0 Patching
+>>> edgeos-ml-wheels 2.14.0 Configuring
+>>> edgeos-ml-wheels 2.14.0 Building
+>>> edgeos-ml-wheels 2.14.0 Installing to target
+>>> python3 3.11.8 Collecting legal info
+>>> linux 6.1.160 Collecting legal info
+>>> edgeos-ml-wheels 2.14.0 Collecting legal info
+Kernel: /home/sailo/edgeos-qemu/custom/images/Image
+Filesystem: /home/sailo/edgeos-qemu/custom/images/rootfs.ext4
+WARNING: toolchain-external-arm-aarch64-13.2.rel1: cannot save license (TOOLCHAIN_EXTERNAL_ARM_AARCH64_LICENSE_FILES not defined)
+WARNING: linux-6.1.160: cannot save license (LINUX_LICENSE_FILES not defined)
+Legal info produced in /home/sailo/edgeos-qemu/custom/legal-info
+make: Leaving directory '/home/sailo/buildroot'
+Kernel: /home/sailo/edgeos-qemu/custom/images/Image
+Filesystem: /home/sailo/edgeos-qemu/custom/images/rootfs.ext4
+/home/sailo/edgeos-qemu/custom/images/Image:       Linux kernel ARM64 boot executable Image, little-endian, 4K pages
+/home/sailo/edgeos-qemu/custom/images/rootfs.ext2: Linux rev 1.0 ext4 filesystem data, UUID=4c22c48b-2369-4685-9e2b-f685e4687900, volume name "rootfs" (extents) (large files) (huge files)
+/home/sailo/edgeos-qemu/custom/images/Image: OK
+/home/sailo/edgeos-qemu/custom/images/rootfs.ext4: OK
